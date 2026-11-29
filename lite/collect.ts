@@ -14,7 +14,8 @@ import { isAwardNotice, readCscecAwards } from "./cscec-awards.ts";
 import { compactTitle, topics } from "./topics.mjs";
 
 type Opportunity = { buyer?: string; location?: string; amount?: string; budget?: string; maximumPrice?: string; estimate?: string; investmentTotal?: string; awardedPrice?: string; deadline?: string; expectedMonth?: string };
-type Entry = { title: string; url: string; source: string; date: string; topics: string[]; tender: boolean; curated?: true; opportunity?: Opportunity; cscecAward?: string[] };
+type Design = { institute: string; kind: "project" | "news"; stage?: string };
+type Entry = { title: string; url: string; source: string; date: string; topics: string[]; tender: boolean; curated?: true; opportunity?: Opportunity; cscecAward?: string[]; design?: Design };
 type Feed = { updated: string; updatedLabel: string; items: Entry[] };
 type WechatLink = Pick<Entry, "title" | "url" | "date" | "topics"> & { sourceId: string };
 
@@ -61,16 +62,33 @@ function opportunity(excerpt: string, finalResult: boolean): Opportunity | undef
   return Object.keys(present).length ? present : undefined;
 }
 
+function designUpdate(institute: string, title: string): Design {
+  const text = compactTitle(title);
+  for (const [stage, pattern] of [
+    ["候选公示", /中标候选|预中标|评标结果/],
+    ["中标动态", /中标|中选|成交结果/],
+    ["签约动态", /(?:项目|工程|合同).{0,35}签约|签约.{0,35}(?:项目|工程)/],
+    ["方案与批复", /方案.{0,18}(?:公示|获批|通过|审查)|初步设计.{0,18}(?:批复|获批)|(?:施工图|BIM).{0,12}(?:审查|通过)/i],
+    ["建设进展", /开工|开建|封顶|竣工|交付|建成|投用|通车|开通运营/],
+    ["项目动态", /设计案例|项目纪实|项目进展|设计项目|工程总承包|由.{0,20}(?:承担|负责|参与)设计/],
+  ] as const) {
+    if (pattern.test(text)) return { institute, kind: "project", stage };
+  }
+  return { institute, kind: "news" };
+}
+
 function normalize(item: Candidate, source: SourceRow, matched = topicIds(item.title)): Entry | null {
+  const design = source.id.startsWith("design-") ? designUpdate(source.name, item.title) : undefined;
+  if (design && /党委理论|党委会专题学习|党委传达学习|会议暨.*职代会|职工体检|工会会员|运动月|专题读书班|热烈庆祝中华人民共和国/.test(item.title)) return null;
   // A match in the title avoids publishing tenders that mention a keyword only in standard clauses.
   const tender = isTender(item.title, source, item.url);
-  if (!matched.length || !item.publishedAt) return null;
+  if ((!matched.length && !design) || !item.publishedAt) return null;
   const url = articleUrl(item.url);
   if (!url) return null;
   const date = beijingDate(item.publishedAt);
   if (date < earliest || date > currentDate) return null;
   const detail = tender && item.excerpt ? opportunity(item.excerpt, isAwardNotice(item.title, url)) : undefined;
-  return { title: item.title, url, source: source.name, date, topics: matched, tender, ...(detail && { opportunity: detail }) };
+  return { title: item.title, url, source: source.name, date, topics: matched, tender, ...(detail && { opportunity: detail }), ...(design && { design }) };
 }
 
 // The portal lists monthly notices under a buyer's name. Project names are in the public notice table.
@@ -109,7 +127,7 @@ async function read(source: SourceRow) {
   if (source.id === "hb-procurement-intentions") return readProcurementIntentions(items, source);
   let dateReads = 0;
   for (const item of items) {
-    if (item.publishedAt || !source.config.detail || dateReads >= 4 || !topicIds(item.title).length) continue;
+    if (item.publishedAt || !source.config.detail || dateReads >= 4 || (!source.id.startsWith("design-") && !topicIds(item.title).length)) continue;
     dateReads++;
     const detail = await fetchDetail(item.url, source, { date: true, title: false, summary: false, body: false }).catch(() => null);
     if (detail?.publishedAt) item.publishedAt = detail.publishedAt;
@@ -178,6 +196,20 @@ for (const item of verifiedTenders) {
   if (item.date >= earliest && item.date <= currentDate && !entries.has(key)) {
     entries.set(key, { ...item, url, topics: matched, tender: true, curated: true });
   }
+}
+
+const designLinks: (Pick<Entry, "title" | "url" | "source" | "date"> & { design: Design })[] =
+  JSON.parse(readFileSync(new URL("./design-links.json", import.meta.url), "utf8"));
+for (const item of designLinks) {
+  const url = articleUrl(item.url);
+  if (!url || !/^\d{4}-\d{2}-\d{2}$/.test(item.date) || !item.design.institute.trim()) {
+    throw new Error("Invalid verified design update " + item.title);
+  }
+  if (item.date < earliest || item.date > currentDate) continue;
+  const key = normalizeUrl(url)!;
+  const existing = entries.get(key);
+  const entry = existing ?? { ...item, url, topics: topicIds(item.title), tender: false, curated: true };
+  entries.set(key, { ...entry, design: item.design });
 }
 
 const items = [...entries.values()].sort((a, b) => b.date.localeCompare(a.date) || a.url.localeCompare(b.url));

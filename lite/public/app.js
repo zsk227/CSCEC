@@ -3,13 +3,17 @@ import { mergeTenderCopies, projectNumber, sortTimeline } from "/tenders.mjs";
 
 const params = new URLSearchParams(location.search);
 const tenderView = params.get("view") === "tenders";
+const designView = params.get("view") === "design";
+const designTypes = [{ id: "", label: "全部" }, { id: "project", label: "项目进展" }, { id: "news", label: "院所资讯" }];
+const designKind = designTypes.find(({ id }) => id === params.get("kind"))?.id ?? "";
+const institute = (params.get("institute") ?? "").trim().slice(0, 80);
 const topic = topics.find(({ id }) => id === params.get("topic"));
 const query = (params.get("q") ?? "").trim().slice(0, 100);
 const network = tenderView && topic?.id === "six-networks" ? sixNetworks.find(({ id }) => id === params.get("network")) : undefined;
-const featuredView = !tenderView && params.get("view") !== "all" && !topic && !query;
+const featuredView = !tenderView && !designView && params.get("view") !== "all" && !topic && !query;
 const relatedView = params.get("related") === "1" && tenderView && Boolean(query);
 const relatedNumber = relatedView ? projectNumber(query) ?? query.toUpperCase() : undefined;
-const view = tenderView ? "项目标讯" : featuredView ? "今日精选" : "全部动态";
+const view = designView ? "设计院动向" : tenderView ? "项目标讯" : featuredView ? "今日精选" : "全部动态";
 const stageOptions = [
   { id: "", label: "全部阶段" },
   { id: "planning", label: "意向与计划" },
@@ -33,13 +37,15 @@ const search = document.querySelector("#search");
 const filters = document.querySelector("#filters");
 const stageFilters = document.querySelector("#opportunity-filters");
 const networkFilters = document.querySelector("#network-filters");
+const designFilters = document.querySelector("#design-filters");
+const instituteSelect = document.querySelector("#design-institute");
 const preview = document.querySelector("#opportunity-preview");
 const previewStatus = document.querySelector("#opportunity-status");
 
-heading.textContent = relatedView ? "项目时间线" : [view, topic?.label, network?.label].filter(Boolean).join(" · ");
+heading.textContent = relatedView ? "项目时间线" : [view, designView ? undefined : topic?.label, network?.label].filter(Boolean).join(" · ");
 if (!featuredView) document.title = `${heading.textContent} · 行业资讯`;
 function markNavigation() {
-  const selected = location.hash === "#topics" ? "topics" : tenderView ? "tenders" : featuredView ? "featured" : "all";
+  const selected = location.hash === "#topics" ? "topics" : designView ? "design" : tenderView ? "tenders" : featuredView ? "featured" : "all";
   for (const link of document.querySelectorAll("[data-nav]")) {
     if (link.dataset.nav === selected) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -52,6 +58,16 @@ document.querySelector("#feed-tools").hidden = featuredView || relatedView;
 preview.hidden = !featuredView;
 document.querySelector("#content").classList.toggle("has-preview", featuredView);
 stageFilters.hidden = !tenderView || relatedView;
+if (designView) {
+  filters.hidden = true;
+  document.querySelector(".hero").hidden = true;
+  document.querySelector(".references").hidden = true;
+  designFilters.hidden = false;
+  document.querySelector("#design-source-link").hidden = false;
+  instituteSelect.hidden = false;
+  instituteSelect.disabled = false;
+  instituteSelect.addEventListener("change", () => search.requestSubmit());
+}
 
 function feedLink({ topicId = topic?.id, networkId = network?.id, nextStage = stage, digital = digitalOnly, q = query, related = relatedView } = {}) {
   const href = new URL("/", location.href);
@@ -74,7 +90,7 @@ function filterLink(parent, label, href, selected) {
   return link;
 }
 
-if (!featuredView && !relatedView) {
+if (!featuredView && !relatedView && !designView) {
   for (const t of [{ id: "", label: "全部专题" }, ...topics]) {
     filterLink(filters, t.label, feedLink({ topicId: t.id }), t.id === (topic?.id ?? ""));
   }
@@ -94,7 +110,18 @@ if (tenderView && topic?.id === "six-networks" && !relatedView) {
   }
 }
 
-for (const [name, value] of [["view", tenderView ? "tenders" : "all"], ["topic", topic?.id], ["network", network?.id], ["stage", stage], ["scope", tenderView && digitalOnly ? "digital" : ""]]) {
+if (designView) {
+  for (const option of designTypes) {
+    const href = new URL("/", location.href);
+    href.searchParams.set("view", "design");
+    if (option.id) href.searchParams.set("kind", option.id);
+    if (institute) href.searchParams.set("institute", institute);
+    if (query) href.searchParams.set("q", query);
+    filterLink(designFilters, option.label, href.pathname + href.search + "#articles", option.id === designKind);
+  }
+}
+
+for (const [name, value] of [["view", designView ? "design" : tenderView ? "tenders" : "all"], ["kind", designView && designKind], ["topic", topic?.id], ["network", network?.id], ["stage", stage], ["scope", tenderView && digitalOnly ? "digital" : ""]]) {
   if (!value) continue;
   const input = document.createElement("input");
   input.type = "hidden";
@@ -151,7 +178,10 @@ function toRow(item, { compact = false, relatedCounts } = {}) {
   date.textContent = item.date;
   metadata.append(date);
   metadataText(metadata, item.source);
-  if (item.tender) {
+  if (designView && item.design) {
+    if (item.design.institute !== item.source) metadataText(metadata, item.design.institute);
+    metadataText(metadata, item.design.stage ?? (item.design.kind === "project" ? "项目进展" : "院所资讯"), "tag");
+  } else if (item.tender) {
     metadataText(metadata, noticeStage(item).label, "tag");
     if (!compact) {
       const details = item.opportunity ?? {};
@@ -222,6 +252,12 @@ try {
   updated.textContent = `最近更新 ${feed.updatedLabel}`;
   updated.hidden = false;
 
+  if (designView) {
+    const names = [...new Set(items.flatMap((item) => item.design ? [item.design.institute] : []))];
+    for (const name of names.sort((a, b) => a.localeCompare(b, "zh-CN"))) instituteSelect.add(new Option(name, name));
+    instituteSelect.value = names.includes(institute) ? institute : "";
+  }
+
   if (featuredView) {
     const selected = edition(items);
     const earlier = selected.length > 0 && selected[0].date !== today;
@@ -231,18 +267,20 @@ try {
     status.textContent = selected.length ? `共 ${selected.length} 条` : "近 7 天暂无符合精选规则的内容。";
     renderPreview(items);
     const featuredUrls = new Set(selected.map((item) => item.url));
-    const latest = items.filter((item) => !item.tender && !featuredUrls.has(item.url)).slice(0, 5);
+    const latest = items.filter((item) => !item.tender && (!item.design || item.topics.length) && !featuredUrls.has(item.url)).slice(0, 5);
     document.querySelector("#latest-feed").append(...latest.map((item) => toRow(item)));
     document.querySelector("#latest").hidden = !latest.length;
   } else {
     const matches = relatedView
       ? sortTimeline(items.filter((item) => item.tender && projectNumber(item.title) === relatedNumber), noticeStage)
-      : items.filter((item) => item.tender === tenderView &&
+      : items.filter((item) => (designView
+        ? item.design && (!designKind || item.design.kind === designKind) && (!instituteSelect.value || item.design.institute === instituteSelect.value)
+        : item.tender === tenderView && (tenderView || !item.design || item.topics.length)) &&
       (!tenderView || !digitalOnly || digitalTitle.test(compactTitle(item.title))) &&
-      (!topic || item.topics.includes(topic.id) || (topic.id === "six-networks" && topic.terms.test(compactTitle(item.title)))) &&
+      (!topic || designView || item.topics.includes(topic.id) || (topic.id === "six-networks" && topic.terms.test(compactTitle(item.title)))) &&
       (!network || network.terms.test(compactTitle(item.title))) &&
       (!stage || !tenderView || (stage === "cscec-awards" ? item.cscecAward?.length : noticeStage(item).id === stage)) &&
-      (!query || `${compactTitle(item.title)} ${item.source} ${item.opportunity?.buyer ?? ""} ${item.opportunity?.location ?? ""} ${item.cscecAward?.join(" ") ?? ""}`
+      (!query || `${compactTitle(item.title)} ${item.source} ${item.opportunity?.buyer ?? ""} ${item.opportunity?.location ?? ""} ${item.cscecAward?.join(" ") ?? ""} ${item.design?.institute ?? ""}`
         .toLowerCase().includes(compactTitle(query).toLowerCase())));
 
     const relatedCounts = new Map();
@@ -259,7 +297,7 @@ try {
       count += next.length;
       list.hidden = count === 0;
       more.hidden = count >= matches.length;
-      status.textContent = count ? `共 ${matches.length} 条，当前显示 ${count} 条` : "当前筛选暂无内容，可切换专题或修改搜索词。";
+      status.textContent = count ? `共 ${matches.length} 条，当前显示 ${count} 条` : designView ? "当前筛选暂无院所动态。" : "当前筛选暂无内容，可切换专题或修改搜索词。";
     };
     more.addEventListener("click", renderNext);
     renderNext();
