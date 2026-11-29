@@ -75,6 +75,7 @@ h1 { font-size: clamp(28px, 4.2vw, 46px); line-height: 1.2; letter-spacing: -.04
 #filters, .stage-filters { display: flex; flex-wrap: wrap; gap: 4px; }
 #filters a, .stage-filters a { padding: 6px 9px; border-radius: 20px; color: var(--muted); font-size: 13px; }
 #filters a[aria-current="page"], .stage-filters a[aria-current="page"] { background: var(--active); color: var(--ink); font-weight: 650; }
+.network-filters { margin-bottom: 6px; }
 .stage-filters .scope { margin-left: auto; color: var(--accent); }
 #search { display: flex; gap: 6px; align-items: center; }
 #search input { min-width: 0; width: min(185px, 60vw); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13px; }
