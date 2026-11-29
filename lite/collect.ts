@@ -13,7 +13,7 @@ import { parseProcurementProjects } from "./procurement-intentions.ts";
 import { isAwardNotice, readCscecAwards } from "./cscec-awards.ts";
 import { compactTitle, topics } from "./topics.mjs";
 
-type Opportunity = { buyer?: string; location?: string; amount?: string; deadline?: string; expectedMonth?: string };
+type Opportunity = { buyer?: string; location?: string; amount?: string; budget?: string; maximumPrice?: string; estimate?: string; investmentTotal?: string; awardedPrice?: string; deadline?: string; expectedMonth?: string };
 type Entry = { title: string; url: string; source: string; date: string; topics: string[]; tender: boolean; curated?: true; opportunity?: Opportunity; cscecAward?: string[] };
 type Feed = { updated: string; updatedLabel: string; items: Entry[] };
 type WechatLink = Pick<Entry, "title" | "url" | "date" | "topics"> & { sourceId: string };
@@ -44,12 +44,21 @@ function topicIds(title: string): string[] {
   return topics.filter((topic) => topic.terms.test(text)).map((topic) => topic.id);
 }
 
-function opportunity(excerpt: string): Opportunity | undefined {
+function opportunity(excerpt: string, finalResult: boolean): Opportunity | undefined {
   const buyer = /(?:招标人为|(?:采购人|采购单位|招标人)\s*[:：])\s*([\p{Script=Han}（）()·]{4,60})(?=[，。；、;,.]|\s|$)/u.exec(excerpt)?.[1];
   const location = /建设地点\s*[:：]\s*([^。；，;<>]{2,35}?)(?=[。；，;]|\s+(?:建设规模|其他|招标范围)|$)/.exec(excerpt)?.[1].trim();
-  const amount = /((?:采购预算|预算金额|招标控制价|最高限价|合同估算价|投资总额)(?:为|\s*[:：])\s*(?:人民币\s*)?[\d,.]+\s*(?:万元|元|亿元))/.exec(excerpt)?.[1];
+  const price = (field: string) => new RegExp(
+    String.raw`(?:${field})\s*(?:[:：]|为)\s*(?:人民币\s*)?(\d[\d,]*(?:\.\d+)?\s*(?:亿元|万元|元))`,
+  ).exec(excerpt)?.[1]?.replace(/\s+/g, "");
+  const budget = price("采购预算(?:金额)?|预算金额|项目预算");
+  const maximumPrice = price("招标控制价|最高限价|采购控制价");
+  const estimate = price("合同估算价");
+  const investmentTotal = price("投资总额");
+  const awardedPrice = finalResult ? price("中标(?:\\(成交\\)|（成交）)?金额|成交金额|中标价") : undefined;
   const deadline = /(?:投标文件递交截止时间|投标截止时间|响应文件提交截止时间)\s*(?:为|[:：])\s*(20\d{2}[-年/]\s*\d{1,2}[-月/]\s*\d{1,2}日?(?:\s+\d{1,2}[:：]\d{2})?)/.exec(excerpt)?.[1];
-  return buyer || location || amount || deadline ? { buyer, location, amount, deadline } : undefined;
+  const fields = { buyer, location, budget, maximumPrice, estimate, investmentTotal, awardedPrice, deadline };
+  const present = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+  return Object.keys(present).length ? present : undefined;
 }
 
 function normalize(item: Candidate, source: SourceRow, matched = topicIds(item.title)): Entry | null {
@@ -60,7 +69,7 @@ function normalize(item: Candidate, source: SourceRow, matched = topicIds(item.t
   if (!url) return null;
   const date = beijingDate(item.publishedAt);
   if (date < earliest || date > currentDate) return null;
-  const detail = tender && item.excerpt ? opportunity(item.excerpt) : undefined;
+  const detail = tender && item.excerpt ? opportunity(item.excerpt, isAwardNotice(item.title, url)) : undefined;
   return { title: item.title, url, source: source.name, date, topics: matched, tender, ...(detail && { opportunity: detail }) };
 }
 
@@ -84,7 +93,7 @@ async function readProcurementIntentions(items: Candidate[], source: SourceRow) 
       if (!entry) return null;
       const buyer = item.title.split(/\s*20\d{2}\s*年/)[0]?.trim();
       const { amount, expectedMonth } = projects.length === 1 ? projects[0]! : {};
-      return { ...entry, opportunity: { buyer, amount, expectedMonth } };
+      return { ...entry, opportunity: { buyer, budget: amount, expectedMonth } };
     }));
     entries.push(...batch.filter((entry): entry is Entry => entry !== null));
   }
@@ -154,6 +163,21 @@ for (const { sourceId, title, url, date, topics: selectedTopics } of wechatLinks
   const key = normalizeUrl(url)!;
   if (date < earliest || date > currentDate || entries.has(key)) continue;
   entries.set(key, { title, url, date, source: `${source.name} · 微信公众号`, topics: [...new Set([...selectedTopics, ...topicIds(title)])], tender: false, curated: true });
+}
+
+// Confirmed public notices from search interfaces that have no stable unattended collection path.
+const verifiedTenders: Pick<Entry, "title" | "url" | "source" | "date">[] =
+  JSON.parse(readFileSync(new URL("./verified-tenders.json", import.meta.url), "utf8"));
+for (const item of verifiedTenders) {
+  const url = articleUrl(item.url);
+  const matched = topicIds(item.title);
+  if (!url || !/^\d{4}-\d{2}-\d{2}$/.test(item.date) || !item.source.trim() || !matched.length) {
+    throw new Error("Invalid verified tender " + item.title);
+  }
+  const key = normalizeUrl(url)!;
+  if (item.date >= earliest && item.date <= currentDate && !entries.has(key)) {
+    entries.set(key, { ...item, url, topics: matched, tender: true, curated: true });
+  }
 }
 
 const items = [...entries.values()].sort((a, b) => b.date.localeCompare(a.date) || a.url.localeCompare(b.url));
