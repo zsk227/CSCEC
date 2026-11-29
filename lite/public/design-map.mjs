@@ -1,5 +1,6 @@
 const cscec = ["中国建筑组织架构", "https://www.cscec.com/zgjz_new/gyzj/zzjg_new/"];
 const citic = ["中信集团公开说明", "https://www.group.citic/html/2019/News_1217/2135.html"];
+const citicStructure = ["中信集团 2026 年募集说明书", "https://static.sse.com.cn/disclosure/bond/announcement/company/c/new/2026-02-02/244677_20260202_BQ2Z.pdf"];
 
 const groups = [
   {
@@ -33,15 +34,16 @@ const groups = [
     ],
   },
   {
-    name: "中国中信集团", category: "中央企业", through: "中信工程设计建设有限公司",
+    name: "中国中信集团", category: "中央企业",
+    through: ["中信环境投资集团有限公司", "中信工程设计建设有限公司（中信环境全资）"],
     institutes: [
       {
         name: "中信设计", fullName: "中信建筑设计研究总院有限公司",
-        relation: "中信工程所属", source: citic,
+        relation: "中信工程所属", source: citic, additionalSource: citicStructure,
       },
       {
         name: "中南市政院", fullName: "中国市政工程中南设计研究总院有限公司",
-        relation: "中信工程所属", source: citic,
+        relation: "中信工程所属", source: citic, additionalSource: citicStructure,
       },
     ],
   },
@@ -52,7 +54,7 @@ const groups = [
         name: "中南建筑设计院", fullName: "中南建筑设计院股份有限公司",
         relation: "省属国企", description: "院所官网披露，2022 年起以中南建筑设计院为主体重组整合中南工程咨询设计集团和中南工程咨询设计股份有限公司。",
         source: ["院所公开的国资归属", "https://www.csadi.com.cn/xwzx/gsxw/202311/t20231115_108989.html"],
-        history: ["院所发展历程", "https://csadi.com.cn/gywm/"],
+        additionalSource: ["院所发展历程", "https://csadi.com.cn/gywm/"],
       },
     ],
   },
@@ -68,7 +70,7 @@ const groups = [
     ],
   },
   {
-    name: "武汉城建集团", category: "武汉市属国资", through: "武汉设计咨询集团",
+    name: "武汉城建集团", category: "武汉市属国资", through: ["武汉设计咨询集团"],
     institutes: [
       {
         name: "武规公司", fullName: "武汉市规划设计有限公司",
@@ -99,7 +101,7 @@ const groups = [
     ],
   },
   {
-    name: "广东省属国资", through: "广东恒健投资控股有限公司",
+    name: "广东省属国资", through: ["广东恒健投资控股有限公司"],
     institutes: [
       {
         name: "广东省建筑设计研究院", fullName: "广东省建筑设计研究院集团股份有限公司",
@@ -154,7 +156,7 @@ function instituteNode(institute) {
   const links = element("div", "design-map-links");
   const query = new URLSearchParams({ view: "design", institute: institute.name });
   links.append(link(...institute.source));
-  if (institute.history) links.append(link(...institute.history));
+  if (institute.additionalSource) links.append(link(...institute.additionalSource));
   links.append(institute.projects ? link("公开项目案例", institute.projects) : link("查看动向", `/?${query}#articles`));
   body.append(links);
   details.append(summary, body);
@@ -170,11 +172,13 @@ function groupNode(group) {
   branch.append(heading);
   const institutes = element("ul", "design-map-institutes");
   institutes.append(...group.institutes.map(instituteNode));
-  if (group.through) {
+  let tree = institutes;
+  for (const parent of (group.through ?? []).toReversed()) {
     const path = element("div", "design-map-path");
-    path.append(element("p", "design-map-intermediate", group.through), institutes);
-    branch.append(path);
-  } else branch.append(institutes);
+    path.append(element("p", "design-map-intermediate", parent), tree);
+    tree = path;
+  }
+  branch.append(tree);
   return branch;
 }
 
