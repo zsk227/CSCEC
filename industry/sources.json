@@ -2,6 +2,258 @@
   "$comment": "已审阅信源。微信公众号已核实账号，待配置采集服务后启用；访问受限或动态列表未适配的来源保留为停用。种子导入保留后台已有修改；旧官网来源改公众号时按部署说明停用旧条目。",
   "sources": [
     {
+      "id": "design-citic",
+      "name": "中信设计",
+      "kind": "web_list",
+      "config": {
+        "url": "https://design.citic/portal/list/index/id/46.html",
+        "parseMode": "html",
+        "itemSelector": "li.item:has(a[href*='/news_detail/'])",
+        "linkSelector": "a[href*='/news_detail/']",
+        "titleSelector": "b.text_over2",
+        "publishedAtSelector": ".b .fl span",
+        "allowUrlPrefixes": [
+          "https://design.citic/portal/article/news_detail/"
+        ],
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "设计院动向",
+        "官网"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "design-csadi",
+      "name": "中南建筑设计院",
+      "kind": "web_list",
+      "config": {
+        "url": "https://csadi.com.cn/xwzx/gsxw/",
+        "parseMode": "html",
+        "itemSelector": "dl.news_item",
+        "linkSelector": "a[href]",
+        "titleSelector": "h3",
+        "publishedAtSelector": "h5",
+        "allowUrlPrefixes": [
+          "https://csadi.com.cn/xwzx/gsxw/"
+        ],
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "设计院动向",
+        "官网"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "design-wuhan-municipal",
+      "name": "武汉市政设计院",
+      "kind": "web_list",
+      "config": {
+        "url": "https://www.whmedri.com.cn/list/9.html",
+        "parseMode": "html",
+        "itemSelector": ".swiper-slide:has(a[href^='/view/']):has(.text .date)",
+        "linkSelector": "a[href^='/view/']",
+        "titleSelector": "h5",
+        "publishedAtSelector": ".date",
+        "allowUrlPrefixes": [
+          "https://www.whmedri.com.cn/view/"
+        ],
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "设计院动向",
+        "官网"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "design-northwest-municipal",
+      "name": "中国市政工程西北院",
+      "kind": "web_list",
+      "config": {
+        "url": "https://aeco.cscec.com/zgsjgc/xwzx7_4/gskx7_4/",
+        "parseMode": "html",
+        "itemSelector": "tr:has(td.bt_date):has(a[href^='./20'])",
+        "linkSelector": "a[href^='./20']",
+        "titleSelector": "a[href^='./20']",
+        "publishedAtSelector": ".bt_date",
+        "allowUrlPrefixes": [
+          "https://aeco.cscec.com/zgsjgc/xwzx7_4/gskx7_4/"
+        ],
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "设计院动向",
+        "官网"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "design-northwest",
+      "name": "中建西北院",
+      "kind": "web_list",
+      "config": {
+        "url": "https://nwin.cscec.com/xwzx/qydt/",
+        "parseMode": "html",
+        "itemSelector": "ul.cnewlist > li:has(a[href]):has(span)",
+        "linkSelector": "a[href]",
+        "titleSelector": "a[href]",
+        "publishedAtSelector": "span",
+        "allowUrlPrefixes": [
+          "https://nwin.cscec.com/xwzx/qydt/"
+        ],
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "设计院动向",
+        "官网"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "design-southwest",
+      "name": "中建西南院",
+      "kind": "web_list",
+      "config": {
+        "url": "https://xnjz.cscec.com/xwzx/xwkx/",
+        "parseMode": "html",
+        "itemSelector": "ul.cnewlist > li:has(a[href]):has(span)",
+        "linkSelector": "a[href]",
+        "titleSelector": "a[href]",
+        "publishedAtSelector": "span",
+        "allowUrlPrefixes": [
+          "https://xnjz.cscec.com/xwzx/xwkx/"
+        ],
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "设计院动向",
+        "官网"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "design-southwest-survey",
+      "name": "中建西勘院",
+      "kind": "web_list",
+      "config": {
+        "url": "https://swin.cscec.com/xwzx/xwkx/",
+        "parseMode": "html",
+        "itemSelector": "tr:has(td.bt_date):has(a[href^='./20'])",
+        "linkSelector": "a[href^='./20']",
+        "titleSelector": "a[href^='./20']",
+        "publishedAtSelector": ".bt_date",
+        "allowUrlPrefixes": [
+          "https://swin.cscec.com/xwzx/xwkx/"
+        ],
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "设计院动向",
+        "官网"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "design-central-design",
+      "name": "中国中建设计研究院",
+      "kind": "web_list",
+      "config": {
+        "url": "https://ccdc.cscec.com/xwzx/qydt/",
+        "parseMode": "html",
+        "itemSelector": "ul.cnewlist > li:has(a[href]):has(span)",
+        "linkSelector": "a[href]",
+        "titleSelector": "a[href]",
+        "publishedAtSelector": "span",
+        "allowUrlPrefixes": [
+          "https://ccdc.cscec.com/xwzx/qydt/"
+        ],
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "设计院动向",
+        "官网"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "design-shanghai",
+      "name": "中建上海院",
+      "kind": "web_list",
+      "config": {
+        "url": "https://shin.cscec.com/xwzx56/gskx56/",
+        "parseMode": "html",
+        "itemSelector": "tr:has(td.bt_date):has(a[href^='./20'])",
+        "linkSelector": "a[href^='./20']",
+        "titleSelector": "a[href^='./20']",
+        "publishedAtSelector": ".bt_date",
+        "allowUrlPrefixes": [
+          "https://shin.cscec.com/xwzx56/gskx56/"
+        ],
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "设计院动向",
+        "官网"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
       "id": "ndrc-local",
       "name": "国家发展改革委 · 地方动态",
       "kind": "web_list",

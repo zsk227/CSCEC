@@ -40,6 +40,7 @@ export function mergeTenderCopies(items, noticeStage) {
     notices.set(key, {
       ...prefer,
       topics: [...new Set([...prefer.topics, ...other.topics])],
+      ...(prefer.design || other.design ? { design: prefer.design ?? other.design } : {}),
       ...(prefer.opportunity || other.opportunity ? { opportunity: { ...other.opportunity, ...prefer.opportunity } } : {}),
       ...(prefer.cscecAward?.length || other.cscecAward?.length
         ? { cscecAward: [...new Set([...(prefer.cscecAward ?? []), ...(other.cscecAward ?? [])])] }

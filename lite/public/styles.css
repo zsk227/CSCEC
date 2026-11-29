@@ -77,7 +77,8 @@ h1 { font-size: clamp(28px, 4.2vw, 46px); line-height: 1.2; letter-spacing: -.04
 #filters a[aria-current="page"], .stage-filters a[aria-current="page"] { background: var(--active); color: var(--ink); font-weight: 650; }
 .network-filters { margin-bottom: 6px; }
 .stage-filters .scope { margin-left: auto; color: var(--accent); }
-#search { display: flex; gap: 6px; align-items: center; }
+#search { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#design-institute { max-width: min(220px, 82vw); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 13px; }
 #search input { min-width: 0; width: min(185px, 60vw); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13px; }
 button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 13px; }
 .feed-status { margin: 8px 0; }
@@ -111,7 +112,7 @@ footer { padding: 24px 0; }
 @media (max-width: 680px) {
   aside { position: relative; display: block; width: auto; padding: 11px 16px; border-right: 0; }
   .brand { margin-left: 0; font-size: 17px; }
-  aside nav { position: fixed; display: grid; grid-template-columns: .8fr 1fr 1.64fr .8fr 1fr; inset: auto 0 0; z-index: 1; margin: 0; padding: 5px 5px calc(5px + env(safe-area-inset-bottom)); background: var(--rail); border-top: 1px solid var(--line); text-align: center; }
+  aside nav { position: fixed; display: grid; grid-template-columns: .7fr 1fr 1fr 1.35fr .7fr 1fr; inset: auto 0 0; z-index: 1; margin: 0; padding: 5px 5px calc(5px + env(safe-area-inset-bottom)); background: var(--rail); border-top: 1px solid var(--line); text-align: center; }
   aside nav a { padding: 8px 2px; font-size: 12px; }
   .repo { display: none; }
   main { margin: 0; padding: 0 16px 55px; }
