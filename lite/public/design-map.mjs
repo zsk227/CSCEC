@@ -64,8 +64,8 @@ const groups = [
       {
         name: "武汉市政设计院", fullName: "武汉市政工程设计研究院有限责任公司",
         relation: "城投集团全资持有",
-        description: "武汉市城市建设投资开发集团有限公司在 2026 年 5 月公告中披露持有该院 100% 股权。武汉控股收购事项已于当月终止。",
-        source: ["武汉城投公告", "https://static.sse.com.cn/disclosure/bond/announcement/company/c/new/2026-05-25/240806_20260525_LO04.pdf"],
+        description: "武汉控股 2026 年 5 月公告披露，武汉市城市建设投资开发集团有限公司持有该院 100% 股权。武汉控股收购事项已于当月终止。",
+        source: ["武汉控股终止收购公告", "https://static.sse.com.cn/disclosure/bond/announcement/company/c/new/2026-05-25/240806_20260525_LO04.pdf"],
       },
     ],
   },
