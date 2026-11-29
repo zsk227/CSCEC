@@ -16,6 +16,7 @@
       <a data-nav="featured" href="/" aria-current="page">精选</a>
       <a data-nav="all" href="/?view=all#articles">全部动态</a>
       <a data-nav="tenders" href="/?view=tenders#articles">项目标讯</a>
+      <a data-nav="design" href="/?view=design#articles">设计院动向</a>
       <a data-nav="topics" href="/#topics">专题</a>
       <a href="/sources.html">信源地图</a>
     </nav>
@@ -50,11 +51,16 @@
       <section id="articles" aria-labelledby="feed-heading">
         <div class="feed-heading">
           <h2 id="feed-heading">今日精选</h2>
+          <a id="design-source-link" class="section-link" href="/sources.html#design-institutes" hidden>设计院信源 ↗</a>
           <time id="updated" hidden></time>
         </div>
         <div id="feed-tools" class="toolbar" hidden>
           <nav id="filters" aria-label="筛选专题"></nav>
+          <nav id="design-filters" class="stage-filters" aria-label="设计院内容类型" hidden></nav>
           <form id="search" role="search" action="/#articles">
+            <select id="design-institute" name="institute" aria-label="选择设计院" hidden disabled>
+              <option value="">全部院所</option>
+            </select>
             <label class="sr-only" for="query">搜索标题或信源</label>
             <input id="query" name="q" type="search" maxlength="100" placeholder="搜索标题或信源">
             <button type="submit">搜索</button>
