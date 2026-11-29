@@ -4,8 +4,14 @@ import { mergeTenderCopies, projectNumber, sortTimeline } from "/tenders.mjs";
 const params = new URLSearchParams(location.search);
 const tenderView = params.get("view") === "tenders";
 const designView = params.get("view") === "design";
-const designTypes = [{ id: "", label: "全部" }, { id: "project", label: "项目进展" }, { id: "news", label: "院所资讯" }];
+const designTypes = [
+  { id: "", label: "全部" },
+  { id: "project", label: "项目进展" },
+  { id: "news", label: "院所资讯" },
+  { id: "map", label: "设计院地图" },
+];
 const designKind = designTypes.find(({ id }) => id === params.get("kind"))?.id ?? "";
+const designMapView = designView && designKind === "map";
 const institute = (params.get("institute") ?? "").trim().slice(0, 80);
 const topic = topics.find(({ id }) => id === params.get("topic"));
 const query = (params.get("q") ?? "").trim().slice(0, 100);
@@ -13,7 +19,7 @@ const network = tenderView && topic?.id === "six-networks" ? sixNetworks.find(({
 const featuredView = !tenderView && !designView && params.get("view") !== "all" && !topic && !query;
 const relatedView = params.get("related") === "1" && tenderView && Boolean(query);
 const relatedNumber = relatedView ? projectNumber(query) ?? query.toUpperCase() : undefined;
-const view = designView ? "设计院动向" : tenderView ? "项目标讯" : featuredView ? "今日精选" : "全部动态";
+const view = designView ? (designMapView ? "设计院地图" : "设计院动向") : tenderView ? "项目标讯" : featuredView ? "今日精选" : "全部动态";
 const stageOptions = [
   { id: "", label: "全部阶段" },
   { id: "planning", label: "意向与计划" },
@@ -64,9 +70,12 @@ if (designView) {
   document.querySelector(".references").hidden = true;
   designFilters.hidden = false;
   document.querySelector("#design-source-link").hidden = false;
-  instituteSelect.hidden = false;
-  instituteSelect.disabled = false;
-  instituteSelect.addEventListener("change", () => search.requestSubmit());
+  search.hidden = designMapView;
+  if (!designMapView) {
+    instituteSelect.hidden = false;
+    instituteSelect.disabled = false;
+    instituteSelect.addEventListener("change", () => search.requestSubmit());
+  }
 }
 
 function feedLink({ topicId = topic?.id, networkId = network?.id, nextStage = stage, digital = digitalOnly, q = query, related = relatedView } = {}) {
@@ -243,7 +252,7 @@ function renderPreview(items) {
   previewStatus.textContent = shown.length ? "近 30 天最新项目标讯" : "近 30 天暂无项目标讯。";
 }
 
-try {
+async function loadFeed() {
   const response = await fetch("/feed.json");
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const feed = await response.json();
@@ -302,7 +311,18 @@ try {
     more.addEventListener("click", renderNext);
     renderNext();
   }
+}
+
+try {
+  if (designMapView) {
+    status.textContent = "正在读取设计院地图…";
+    const { renderDesignMap } = await import("/design-map.mjs");
+    const map = document.querySelector("#design-map");
+    renderDesignMap(map);
+    map.hidden = false;
+    status.hidden = true;
+  } else await loadFeed();
 } catch {
-  status.textContent = "资讯列表暂时无法读取，请稍后刷新。";
+  status.textContent = designMapView ? "设计院地图暂时无法读取，请稍后刷新。" : "资讯列表暂时无法读取，请稍后刷新。";
   previewStatus.textContent = "项目标讯暂时无法读取，请稍后刷新。";
 }
