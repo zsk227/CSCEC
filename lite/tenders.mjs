@@ -32,6 +32,13 @@ export function sortTimeline(items, noticeStage) {
     stages.indexOf(noticeStage(a).label) - stages.indexOf(noticeStage(b).label));
 }
 
+// CU ECP keeps the same public URL while displaying every notice in its list view.
+export function supplierKey(item) {
+  if (item.url === "https://www.cuecp.cn/#/register/Supplierannouncement") {
+    return [item.url, item.date, compactTitle(item.title)].join("|");
+  }
+}
+
 export function mergeTenderCopies(items, noticeStage) {
   const notices = new Map();
   for (const item of items) {
@@ -40,7 +47,7 @@ export function mergeTenderCopies(items, noticeStage) {
     // The exchange republishes the same notice GUID under different official URLs.
     const key = item.tender && hubeiCopyHosts.has(url.hostname) && guid.test(id ?? "")
       ? [item.date, id.toLowerCase(), noticeStage(item).label].join("/")
-      : item.url;
+      : supplierKey(item) ?? item.url;
     const previous = notices.get(key);
     if (!previous) {
       notices.set(key, item);

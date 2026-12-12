@@ -1,6 +1,7 @@
 // Builds a public list from the approved web and JSON sources, without a database or model calls.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
+import { supplierKey } from "./tenders.mjs";
 import { fragmentKey, validatedBatch } from "./supplement.mjs";
 import { join } from "node:path";
 import { beijingDate, beijingTime } from "@aihot/contracts/time";
@@ -151,7 +152,7 @@ for (const item of previous?.items ?? []) {
   const url = articleUrl(item.url, { legacy: true });
   if (!url) continue;
   const topics = [...new Set([...item.topics, ...topicIds(item.title)])];
-  entries.set(fragmentKey(url) ?? normalizeUrl(url)!, { ...item, url, topics, tender: item.tender || isExchangeNotice(url) });
+  entries.set(supplierKey(item) ?? fragmentKey(url) ?? normalizeUrl(url)!, { ...item, url, topics, tender: item.tender || isExchangeNotice(url) });
 }
 let successful = 0;
 let tenderSources = 0;
@@ -256,7 +257,7 @@ if (process.env.DOMESTIC_BATCH) {
       checks.push({ id, name, url, found, details, matched: rows.length,
         latest: rows.map((row: Entry) => row.date).sort().at(-1), lastSuccess: found ? checked : last });
       for (const row of rows) {
-        const key = fragmentKey(row.url) ?? normalizeUrl(row.url)!;
+        const key = supplierKey(row) ?? fragmentKey(row.url) ?? normalizeUrl(row.url)!;
         const existing = entries.get(key);
         if (existing?.curated || existing?.cscecAward) continue;
         entries.set(key, row);

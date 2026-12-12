@@ -1,5 +1,5 @@
 import { compactTitle, edition, headlineKey, sixNetworks, topics } from "/topics.mjs";
-import { mergeTenderCopies, projectNumber, sortTimeline, tenderHeading } from "/tenders.mjs";
+import { supplierKey, mergeTenderCopies, projectNumber, sortTimeline, tenderHeading } from "/tenders.mjs";
 
 const params = new URLSearchParams(location.search);
 const tenderView = params.get("view") === "tenders";
@@ -181,6 +181,7 @@ function noticeStage(item) {
   if (/招标公告|招标采购|公开谈判采购|直接采购|招标文件|采购公告|资审|竞争性|询价|询比|比选公告|谈判公告/.test(title) || category === "003001003" || category === "003002002") {
     return { id: "bidding", label: "招采公告" };
   }
+  if (item.channel === "采购结果") return { id: "results", label: "结果公告" };
   if (item.source.startsWith("中国电信 ·") || item.source.startsWith("国家电网 ·")) return { id: "bidding", label: "招采公告" };
   return { id: "", label: "公告" };
 }
@@ -202,7 +203,7 @@ function toRow(item, { compact = false, relatedCounts } = {}) {
   const tender = item.tender ? tenderHeading(item.title) : null;
   title.textContent = tender?.heading ?? item.title.replace(new RegExp("\\s+" + item.date + "$"), "");
   if (tender) {
-    title.title = compactTitle(item.title);
+    title.title = supplierKey(item) ? "打开联通供应商公告列表，按标题查询" : compactTitle(item.title);
     row.dataset.stage = noticeStage(item).id;
   }
   const metadata = document.createElement("div");
@@ -218,6 +219,25 @@ function toRow(item, { compact = false, relatedCounts } = {}) {
     metadataText(metadata, item.design.stage ?? (item.design.kind === "project" ? "项目进展" : "院所资讯"), "tag");
   } else if (item.tender) {
     metadataText(metadata, noticeStage(item).label, "tag");
+    if (supplierKey(item)) {
+      metadataText(metadata, "原站选「" + item.channel + "」按标题查询");
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.textContent = "复制标题";
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(item.searchTitle ?? item.title);
+          copy.textContent = "已复制";
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(title);
+          window.getSelection().removeAllRanges();
+          window.getSelection().addRange(range);
+          copy.textContent = "请手动复制";
+        }
+      });
+      metadata.append(copy);
+    }
     if (!compact) {
       const portals = {
         "b2b.10086.cn": "https://b2b.10086.cn/#/biddingProcurementBulletin",
@@ -349,7 +369,7 @@ async function loadFeed() {
       list.hidden = count === 0;
       more.hidden = count >= matches.length;
       status.textContent = count ? `共 ${matches.length} 条，当前显示 ${count} 条` : designView ? "当前筛选暂无院所动态。" : "当前筛选暂无内容，可切换专题或修改搜索词。";
-      if (firmSelect.value === "unicom") status.textContent += " · 联通仅收录湖北公共资源交易平台公开项目";
+      if (firmSelect.value === "unicom") status.textContent += " · 来源为联通合作方门户及湖北公共资源交易平台";
     };
     if (!matches.length && !relatedView) {
       const reset = new URL("/", location.href);

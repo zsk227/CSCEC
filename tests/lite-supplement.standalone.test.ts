@@ -3,6 +3,9 @@ import { test } from "node:test";
 // @ts-expect-error The standalone collector shares this unbundled JavaScript module.
 import { fragmentKey, relevant, validatedBatch } from "../lite/supplement.mjs";
 
+// @ts-expect-error Unbundled front-end tender helpers.
+import { mergeTenderCopies, supplierKey } from "../lite/tenders.mjs";
+
 const site = "https://ecp.sgcc.com.cn/ecp2.0/portal/#/doc/doci-win/";
 const first = site + "2612083219838406_20180502001";
 const second = site + "2612083229304108_20180502001";
@@ -48,4 +51,15 @@ test("procurement intents keep topics found in the body and the stated budget", 
   assert.deepEqual(batch.rows[0].topics, ["smart-campus"]);
   assert.equal(batch.rows[0].opportunity.budget, intent.budget);
   assert.equal(batch.details, 1);
+});
+
+test("Unicom notices share one landing page but retain distinct titles and channels", () => {
+  const intent = { ...row, channel: "采购实施", url: "https://www.cuecp.cn/#/register/Supplierannouncement" };
+  const entries = validate([{ ...intent, title: "武汉联通数字孪生 中选结果" },
+    { ...intent, title: "中国联通湖北分公司算力平台采购" }], "unicom");
+  assert.equal(entries.length, 2);
+  assert.equal(entries[0].channel, "采购实施");
+  assert.equal(entries[0].searchTitle, "武汉联通数字孪生 中选结果");
+  assert.notEqual(supplierKey(entries[0]), supplierKey(entries[1]));
+  assert.equal(mergeTenderCopies(entries, () => ({})).length, 2);
 });
