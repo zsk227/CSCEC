@@ -1,5 +1,7 @@
 // Builds a public list from the approved web and JSON sources, without a database or model calls.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { fragmentKey, validatedBatch } from "./supplement.mjs";
 import { join } from "node:path";
 import { beijingDate, beijingTime } from "@aihot/contracts/time";
 import { assertSupportedConfig } from "../packages/backend/src/sources/config-keys.ts";
@@ -17,7 +19,8 @@ type Opportunity = { buyer?: string; location?: string; amount?: string; budget?
 type Design = { institute: string; kind: "project" | "news"; stage?: string };
 type Entry = { title: string; url: string; source: string; date: string; topics: string[]; tender: boolean; curated?: true; opportunity?: Opportunity; cscecAward?: string[]; design?: Design };
 type SourceCheck = { id: string; name: string; url: string; found: number; matched: number; latest?: string; lastSuccess?: string };
-type Feed = { checked?: string; checks?: SourceCheck[]; updated: string; updatedLabel: string; items: Entry[] };
+type DomesticCheck = SourceCheck & { details?: number };
+type Feed = { supplement?: { checked: string; checks: DomesticCheck[] }; checked?: string; checks?: SourceCheck[]; updated: string; updatedLabel: string; items: Entry[] };
 type WechatLink = Pick<Entry, "title" | "url" | "date" | "topics"> & { sourceId: string };
 
 const archiveDays = 120;
@@ -85,7 +88,9 @@ function normalize(item: Candidate, source: SourceRow, matched = topicIds(item.t
   if (design && /党委理论|党委会专题学习|党委传达学习|会议暨.*职代会|职工体检|工会会员|运动月|专题读书班|热烈庆祝中华人民共和国/.test(item.title)) return null;
   // A match in the title avoids publishing tenders that mention a keyword only in standard clauses.
   const tender = isTender(compactTitle(item.title), source, item.url);
-  if ((!matched.length && !design) || !item.publishedAt) return null;
+  const carrier = source.id === "hb-tenders-carriers" &&
+    /中国联通|湖北联通|中国联合网络通信|中国电信|中国移动|国网湖北|国网.{2,6}供电公司/.test(compactTitle(item.title));
+  if ((!matched.length && !design && !carrier) || !item.publishedAt) return null;
   const url = articleUrl(item.url);
   if (!url) return null;
   const date = beijingDate(item.publishedAt);
@@ -145,7 +150,7 @@ for (const item of previous?.items ?? []) {
   const url = articleUrl(item.url, { legacy: true });
   if (!url) continue;
   const topics = [...new Set([...item.topics, ...topicIds(item.title)])];
-  entries.set(normalizeUrl(url)!, { ...item, url, topics, tender: item.tender || isExchangeNotice(url) });
+  entries.set(fragmentKey(url) ?? normalizeUrl(url)!, { ...item, url, topics, tender: item.tender || isExchangeNotice(url) });
 }
 let successful = 0;
 let tenderSources = 0;
@@ -234,6 +239,32 @@ for (const item of designLinks) {
   entries.set(key, { ...entry, design: item.design });
 }
 
+// Keep local checks distinct from the current cloud run. Do not refresh their time on cloud-only runs.
+let supplement = previous?.supplement;
+if (process.env.DOMESTIC_BATCH) {
+  const raw = gunzipSync(Buffer.from(process.env.DOMESTIC_BATCH, "base64"), { maxOutputLength: 512_000 });
+  const payload = JSON.parse(raw.toString("utf8"));
+  const at = Date.parse(payload.checked);
+  if (!Number.isFinite(at) || at > Date.now() + 300_000 || at < Date.now() - 86400000) throw Error("Stale local batch");
+  if (!supplement || at > Date.parse(supplement.checked)) {
+    const checks: DomesticCheck[] = [];
+    const checked = new Date(at).toISOString();
+    const batches = validatedBatch(payload.batch, sources, earliest, currentDate);
+    for (const { id, name, url, found, rows, details } of batches) {
+      const last = supplement?.checks.find(c => c.id === id)?.lastSuccess;
+      checks.push({ id, name, url, found, details, matched: rows.length,
+        latest: rows.map((row: Entry) => row.date).sort().at(-1), lastSuccess: found ? checked : last });
+      for (const row of rows) {
+        const key = fragmentKey(row.url) ?? normalizeUrl(row.url)!;
+        const existing = entries.get(key);
+        if (existing?.curated || existing?.cscecAward) continue;
+        entries.set(key, row);
+      }
+    }
+    supplement = { checked, checks };
+    console.log("Domestic lists read", checks.filter(c => c.found).length, "of", checks.length);
+  }
+}
 for (const entry of entries.values()) {
   if (entry.tender) entry.title = compactTitle(entry.title);
 }
@@ -260,4 +291,4 @@ if (!tenderSources || !newsSources || !items.some((item) => item.tender) || !ite
 mkdirSync(out, { recursive: true });
 const unchanged = previous && JSON.stringify(previous.items) === JSON.stringify(items);
 const updated = unchanged ? previous.updated : now.toISOString();
-writeFileSync(join(out, "feed.json"), JSON.stringify({ checked: now.toISOString(), checks, updated, updatedLabel: `${beijingDate(updated)} ${beijingTime(updated)}`, items } satisfies Feed));
+writeFileSync(join(out, "feed.json"), JSON.stringify({ checked: now.toISOString(), checks, supplement, updated, updatedLabel: `${beijingDate(updated)} ${beijingTime(updated)}`, items } satisfies Feed));
