@@ -206,7 +206,7 @@ for (const { sourceId, title, url, date, topics: selectedTopics } of wechatLinks
 }
 
 // Confirmed public notices from search interfaces that have no stable unattended collection path.
-const verifiedTenders: Pick<Entry, "title" | "url" | "source" | "date">[] =
+const verifiedTenders: Pick<Entry, "title" | "url" | "source" | "date" | "opportunity">[] =
   JSON.parse(readFileSync(new URL("./verified-tenders.json", import.meta.url), "utf8"));
 for (const item of verifiedTenders) {
   const url = articleUrl(item.url);
