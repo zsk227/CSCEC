@@ -102,7 +102,28 @@ async function enterprise(id) {
   const add = (title, date, url) => {
     if (title && date && date >= earliest && date <= today) rows.set(url, { title, date, url });
   };
-  if (id === "mobile") {
+  if (id === "unicom") {
+    const page = await pageAt(site);
+    try {
+      await page.getByPlaceholder("请输入公告标题").waitFor({ timeout: 20000 });
+      const records = await page.evaluate(async () => {
+        const data = [];
+        for (const noticeType of ["采购计划", "采购准备", "采购实施", "采购结果"]) {
+          const body = { page: 1, size: 30, noticeType, noticeTitle: "", noticeGroup: "PUR", startTime: "", endTime: "", attribute4: "42" };
+          const res = await fetch("/app/api/index/noticeDetail", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body), signal: AbortSignal.timeout(12000) });
+          const listing = (await res.json()).data.purBeansInfoPage;
+          for (const r of listing.list) data.push({ title: r.noticeTitle, date: r.startTime ?? r.createDate, channel: noticeType });
+        }
+        return data;
+      });
+      for (const r of records) {
+        if (!r.title || !r.date || !Number.isFinite(Date.parse(r.date))) continue;
+        const date = beijingDate(new Date(r.date));
+        if (date >= earliest && date <= today) rows.set(date + r.title, { ...r, date, url: site });
+      }
+    } finally { await page.close(); }
+  } else if (id === "mobile") {
     const body = { name: "", publishType: "PROCUREMENT", purchaseType: "", companyType: "HB", size: 20, current: 1, sfactApplColumn5: "PC" };
     for (const current of [1, 2]) {
       const data = await read(site + "api-b2b/api-sync-es/white_list_api/b2b/publish/queryList", { ...body, current }).then(JSON.parse).catch(() => null);
@@ -173,7 +194,7 @@ if (process.argv.includes("--publish")) {
   if (!batch.some(s => s.found)) throw Error("No readable domestic sources");
   const supplement = gzipSync(JSON.stringify({ checked: new Date().toISOString(), batch })).toString("base64");
   if (supplement.length > 63000) throw Error("Batch too large to dispatch");
-  const ref = process.argv.includes("--trial") ? "codex/industry-recovery-dec12" : "main";
+  const ref = process.argv.includes("--trial") ? "codex/unicom-hubei-dec12" : "main";
   const args = ["workflow", "run", "public-feed.yml", "--repo", "zsk227/CSCEC", "--ref", ref, "--json"];
   const dispatch = () => spawnSync("gh.exe", args, { input: JSON.stringify({ supplement }), encoding: "utf8", windowsHide: true, timeout: 60000 });
   let result = dispatch();
