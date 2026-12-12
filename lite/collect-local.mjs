@@ -41,7 +41,7 @@ async function pageAt(url) {
 async function listing(source, url) {
   const parse = html => fromHtml(html, url, source).filter(row => row.publishedAt && new URL(row.url).host === new URL(url).host);
   const rows = await read(url).then(parse).catch(() => []);
-  if (rows.length) return rows;
+  if (rows.length || source.id === "camet-industry") return rows;
   const page = await pageAt(url);
   try {
     await page.locator(source.config.itemSelector).first().waitFor({ state: "attached", timeout: 6500 }).catch(() => {});
@@ -70,8 +70,11 @@ async function intentions(source) {
       const { url } = item;
       let projects = cached[url]?.day === today ? cached[url].projects : null;
       if (!projects) {
-        const raw = await read(url).catch(() => "");
-        const parsed = parseProcurementProjects(raw);
+        let parsed = parseProcurementProjects(await read(url).catch(() => ""));
+        if (!parsed.length) {
+          await sleep(1200);
+          parsed = parseProcurementProjects(await read(url).catch(() => ""));
+        }
         await sleep(420);
         if (!parsed.length) continue;
         projects = parsed.map(({ title, requirement, amount, expectedMonth }) => ({
@@ -82,7 +85,7 @@ async function intentions(source) {
       details++;
       if (!projects.length) continue;
       const names = [...new Set(projects.map(p => p.title))];
-      const title = names.slice(0, 3).join("、") + (names.length > 3 ? "等" + names.length + "个项目" : "") + "（采购意向）";
+      const title = names.slice(0, 3).join("、").slice(0, 440) + (names.length > 3 ? "等" + names.length + "个项目" : "") + "（采购意向）";
       items.push({ title, date: beijingDate(item.publishedAt), url, topics: [...new Set(projects.flatMap(p => p.topics))],
         buyer: item.title.split(/\s*20\d{2}\s*年/)[0].trim(),
         ...(projects.length === 1 && { budget: projects[0].amount, expectedMonth: projects[0].expectedMonth }) });
@@ -114,8 +117,8 @@ async function enterprise(id) {
       const body = { pageNum: 1, pageSize: 20, type, title: "", provinceCode: "06", noticeSummary: "" };
       const data = await read(site + "portal/base/announcementJoin/queryListNew", body).then(JSON.parse).catch(() => null);
       for (const r of data?.data?.pageInfo?.list ?? []) {
-        if (r.provinceName !== "湖北" || r.isCancel || !r.securityViewCode || !r.docTypeCode || !r.id) continue;
-        const query = new URLSearchParams({ id: r.id, type: code, docTypeCode: r.docTypeCode, securityViewCode: r.securityViewCode });
+        if (r.provinceName !== "湖北" || r.isCancel || !r.securityViewCode || !r.docTypeCode || !r.docId) continue;
+        const query = new URLSearchParams({ id: r.docId, type: code, docTypeCode: r.docTypeCode, securityViewCode: r.securityViewCode });
         add(r.docTitle, r.createDate?.slice(0, 10), site + "DeclareDetails?" + query);
       }
     }
@@ -131,8 +134,8 @@ async function enterprise(id) {
         return (await r.json()).resultValue.noteList;
       });
       for (const r of notes) {
-        if (String(r.orgId) !== "2019061900100359" || !Number.isSafeInteger(r.firstPageDocId) || !r.doctype) continue;
-        add(r.title, r.noticePublishTime?.slice(0, 10), site + "#/doc/" + r.doctype + "/" + r.firstPageDocId + "_20180502001");
+        if (String(r.orgId) !== "2019061900100359" || !Number.isSafeInteger(r.id) || !r.doctype) continue;
+        add(r.title, r.noticePublishTime?.slice(0, 10), site + "#/doc/" + r.doctype + "/" + r.id + "_20180502001");
       }
     } finally { await page.close(); }
   }
@@ -172,7 +175,12 @@ if (process.argv.includes("--publish")) {
   if (supplement.length > 63000) throw Error("Batch too large to dispatch");
   const ref = process.argv.includes("--trial") ? "codex/industry-recovery-dec12" : "main";
   const args = ["workflow", "run", "public-feed.yml", "--repo", "zsk227/CSCEC", "--ref", ref, "--json"];
-  const result = spawnSync("gh.exe", args, { input: JSON.stringify({ supplement }), encoding: "utf8", windowsHide: true, timeout: 60000 });
+  const dispatch = () => spawnSync("gh.exe", args, { input: JSON.stringify({ supplement }), encoding: "utf8", windowsHide: true, timeout: 60000 });
+  let result = dispatch();
+  if (result.status !== 0 && /unexpected EOF|handshake|could not resolve/i.test(result.stderr ?? "")) {
+    await sleep(5000);
+    result = dispatch();
+  }
   if (result.status !== 0) throw Error(result.stderr?.slice(0, 200) || "Cloud dispatch failed");
   console.log(result.stdout.trim());
 }

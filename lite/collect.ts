@@ -90,6 +90,7 @@ function normalize(item: Candidate, source: SourceRow, matched = topicIds(item.t
   const tender = isTender(compactTitle(item.title), source, item.url);
   const carrier = source.id === "hb-tenders-carriers" &&
     /中国联通|湖北联通|中国联合网络通信|中国电信|中国移动|国网湖北|国网.{2,6}供电公司/.test(compactTitle(item.title));
+  if (source.id === "hb-tenders-carriers" && !carrier) return null;
   if ((!matched.length && !design && !carrier) || !item.publishedAt) return null;
   const url = articleUrl(item.url);
   if (!url) return null;

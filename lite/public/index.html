@@ -26,8 +26,8 @@
     <header class="hero">
       <canvas id="skyline" width="1800" height="560" aria-hidden="true"></canvas>
       <div class="hero-main">
-        <h1>智慧住建与智慧城市</h1>
-        <p>追踪行业政策、工程进展与湖北招采机会</p>
+        <h1>行业动态与湖北标讯</h1>
+        <p>看全国政策与设计院动向，查湖北采购意向、招标公告和中标结果。</p>
         <ul class="topics" aria-label="核心方向">
           <li><a href="/?topic=digital-construction#articles">数字建造 <span aria-hidden="true">→</span></a></li>
           <li><a href="/?topic=digital-housing#articles">数字住建 <span aria-hidden="true">→</span></a></li>
@@ -54,6 +54,14 @@
           <nav id="filters" aria-label="筛选专题"></nav>
           <nav id="design-filters" class="stage-filters" aria-label="设计院内容类型" hidden></nav>
           <form id="search" role="search" action="/#articles">
+            <select id="firm" name="firm" aria-label="按招采企业筛选" hidden disabled>
+              <option value="">全部标讯来源</option>
+              <option value="all">运营商与国家电网</option>
+              <option value="mobile">中国移动</option>
+              <option value="unicom">中国联通</option>
+              <option value="telecom">中国电信</option>
+              <option value="sgcc">国家电网</option>
+            </select>
             <select id="design-institute" name="institute" aria-label="选择设计院" hidden disabled>
               <option value="">全部院所</option>
             </select>
