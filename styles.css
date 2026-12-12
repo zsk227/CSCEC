@@ -322,7 +322,8 @@ footer { padding: 24px 0; }
   main { margin-top: 14px; padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
   .hero { border-radius: 12px; }
   .hero-main { padding: 19px 16px 13px; }
-  .hero-main p { margin: 6px 0 18px; font-size: 13px; }
+  .hero-main h1 { font-size: clamp(22px, 7vw, 27px); }
+  .hero-main p { max-width: 24em; text-wrap: balance; margin: 6px 0 18px; font-size: 13px; }
   .hero-check { position: static; padding: 3px 7px; margin: 0 0 13px 10px; }
   .topic-links { gap: 6px 13px; padding: 0 16px 14px; font-size: 12px; }
   .topics { gap: 6px; }
@@ -340,6 +341,7 @@ footer { padding: 24px 0; }
   #filters a, .stage-filters a { font-size: 13px; padding: 6px 8px; }
   #search { width: 100%; }
   #search input { flex: 1 1 140px; }
+  #firm { flex-basis: 100%; }
   #design-institute { flex: 1 0 100%; }
   .references ul, .source-list { grid-template-columns: 1fr; }
 }

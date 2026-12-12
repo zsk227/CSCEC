@@ -65,6 +65,14 @@ document.querySelector(".hero").hidden = !featuredView;
 document.querySelector(".references").hidden = !featuredView;
 document.querySelector("#editor-note").hidden = !featuredView;
 if (featuredView) import("/skyline.js").catch(() => { /* The banner also works without the drawing. */ });
+const firmSelect = document.querySelector("#firm");
+if (tenderView && !relatedView) {
+  firmSelect.hidden = false;
+  firmSelect.disabled = false;
+  firmSelect.value = params.get("firm") ?? "";
+  if (!firmSelect.value) firmSelect.value = "";
+  firmSelect.addEventListener("change", () => search.requestSubmit());
+}
 if (designView) {
   filters.hidden = true;
   designFilters.hidden = false;
@@ -85,6 +93,7 @@ function feedLink({ topicId = topic?.id, networkId = network?.id, nextStage = st
   if (nextStage) href.searchParams.set("stage", nextStage);
   if ((tenderView || related) && digital) href.searchParams.set("scope", "digital");
   if (q) href.searchParams.set("q", q);
+  if (!related && firmSelect.value) href.searchParams.set("firm", firmSelect.value);
   if (related) href.searchParams.set("related", "1");
   return `${href.pathname}${href.search}#articles`;
 }
@@ -138,6 +147,16 @@ for (const [name, value] of [["view", designView ? "design" : tenderView ? "tend
   search.append(input);
 }
 
+function matchesFirm(item) {
+  const firm = firmSelect.value;
+  if (!firm) return true;
+  // The exchange search label covers several firms. Only use the notice title there.
+  const text = compactTitle(item.title) + " " + item.source.split(" · ")[0];
+  const buyers = { mobile: /中国移动|湖北移动/, unicom: /中国联通|中国联合网络通信|湖北联通/,
+    telecom: /中国电信|湖北电信/, sgcc: /国家电网|国网湖北|国网.{2,6}供电公司/ };
+  return firm === "all" ? Object.values(buyers).some(re => re.test(text)) : buyers[firm].test(text);
+}
+
 function noticeStage(item) {
   const title = compactTitle(item.title);
   if (item.cscecAward?.length) return { id: "results", label: "结果公告" };
@@ -150,7 +169,7 @@ function noticeStage(item) {
   if (/招标预公告/.test(title)) return { id: "planning", label: "招标预公告" };
   if (/招标计划/.test(title) || /bidcloud\.hbggzy\.cn\/hubei\/zbygg\//.test(item.url)) return { id: "planning", label: "招标计划" };
   if (/候选人|评标结果/.test(title)) return { id: "results", label: "候选或评标结果" };
-  if (/中标|成交|废标|流标|终止/.test(title)) return { id: "results", label: "结果公告" };
+  if (/中选结果|中标|成交|废标|流标|终止/.test(title)) return { id: "results", label: "结果公告" };
   if (/hbggzyfwpt\.cn\/jyxx\/jsgcXmxxDetail2\?/.test(item.url)) return { id: "planning", label: "招标计划" };
   if (/hbggzyfwpt\.cn\/jyxx\/jsgcXmxxDetail3\?|bidcloud\.hbggzy\.cn\/hubei\/zbwjtqgs\//.test(item.url)) return { id: "planning", label: "招采文件提前公示" };
   const category = /\/jyxx\/00300[12]\/(00300[12]\d{3})\//.exec(item.url)?.[1];
@@ -159,9 +178,10 @@ function noticeStage(item) {
   if (category === "003001004") return { id: "changes", label: "变更与答疑" };
   if (category === "003001005") return { id: "results", label: "候选或评标结果" };
   if (category === "003001006" || category === "003002004") return { id: "results", label: "结果公告" };
-  if (/招标公告|招标文件|采购公告|资审|竞争性|询价|询比/.test(title) || category === "003001003" || category === "003002002") {
+  if (/招标公告|招标采购|公开谈判采购|直接采购|招标文件|采购公告|资审|竞争性|询价|询比|比选公告|谈判公告/.test(title) || category === "003001003" || category === "003002002") {
     return { id: "bidding", label: "招采公告" };
   }
+  if (item.source.startsWith("中国电信 ·") || item.source.startsWith("国家电网 ·")) return { id: "bidding", label: "招采公告" };
   return { id: "", label: "公告" };
 }
 
@@ -199,6 +219,21 @@ function toRow(item, { compact = false, relatedCounts } = {}) {
   } else if (item.tender) {
     metadataText(metadata, noticeStage(item).label, "tag");
     if (!compact) {
+      const portals = {
+        "b2b.10086.cn": "https://b2b.10086.cn/#/biddingProcurementBulletin",
+        "caigou.chinatelecom.com.cn": "https://caigou.chinatelecom.com.cn/search",
+        "ecp.sgcc.com.cn": "https://ecp.sgcc.com.cn/ecp2.0/portal/#/list/list-com/2018032600000014_5_20180502001",
+      };
+      const portal = portals[new URL(item.url).hostname];
+      if (portal) {
+        const link = document.createElement("a");
+        link.className = "related";
+        link.href = portal;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "平台查询 ↗";
+        metadata.append(link);
+      }
       const details = item.opportunity ?? {};
       const number = projectNumber(item.title);
       if (tender?.code) metadataText(metadata, tender.code, "project-code");
@@ -291,6 +326,7 @@ async function loadFeed() {
       : items.filter((item) => (designView
         ? item.design && (!designKind || item.design.kind === designKind) && (!instituteSelect.value || item.design.institute === instituteSelect.value)
         : item.tender === tenderView && (tenderView || !item.design || item.topics.length)) &&
+      (!tenderView || matchesFirm(item)) &&
       (!tenderView || !digitalOnly || digitalTitle.test(compactTitle(item.title))) &&
       (!topic || designView || item.topics.includes(topic.id) || (topic.id === "six-networks" && topic.terms.test(compactTitle(item.title)))) &&
       (!network || network.terms.test(compactTitle(item.title))) &&
@@ -313,6 +349,7 @@ async function loadFeed() {
       list.hidden = count === 0;
       more.hidden = count >= matches.length;
       status.textContent = count ? `共 ${matches.length} 条，当前显示 ${count} 条` : designView ? "当前筛选暂无院所动态。" : "当前筛选暂无内容，可切换专题或修改搜索词。";
+      if (firmSelect.value === "unicom") status.textContent += " · 联通仅收录湖北公共资源交易平台公开项目";
     };
     if (!matches.length && !relatedView) {
       const reset = new URL("/", location.href);

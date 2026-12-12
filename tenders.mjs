@@ -12,7 +12,7 @@ export function tenderHeading(title) {
   const withoutCode = code ? clean.replace(code[0], "").trim() : clean;
   const heading = withoutCode
     .replace("项目项目报建公告", "项目报建公告")
-    .replace(/^(【[^】]{1,16}】)?(.{9,100}?)\2/u, "$1$2");
+    .replace(/^(【[^】]{1,16}】)?(.{9,100}?)\s?\2/u, "$1$2");
   return { heading: heading || clean, code: code?.[1] };
 }
 
