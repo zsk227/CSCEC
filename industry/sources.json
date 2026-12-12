@@ -4164,6 +4164,97 @@
         "六张网"
       ],
       "site_fulltext": false,
+      "syndicate_fulltext": false},
+    {
+      "id": "hb-tenders-carriers",
+      "name": "湖北公共资源交易 · 运营商与国网",
+      "kind": "json_list",
+      "config": {
+        "url": "https://www.hbggzy.cn/inteligentsearch/rest/esinteligentsearch/getFullTextDataNew",
+        "method": "POST",
+        "bodyJson": {
+          "pn": 0,
+          "rn": 20,
+          "wd": "",
+          "fields": "title;content",
+          "cnum": "001",
+          "sort": "{\"webdate\":0}",
+          "cl": 1500,
+          "highlights": "title",
+          "noParticiple": "1",
+          "isBusiness": "1",
+          "condition": [
+            {
+              "fieldName": "categorynum",
+              "equalList": [
+                "003001002",
+                "003001003",
+                "003001004",
+                "003001005",
+                "003001006",
+                "003002001",
+                "003002002",
+                "003002003",
+                "003002004"
+              ]
+            },
+            {
+              "fieldName": "xiaqucode",
+              "equal": "42",
+              "isLike": true,
+              "likeType": 2
+            }
+          ]
+        },
+        "itemsPath": "result.records",
+        "titlePaths": [
+          "title"
+        ],
+        "publishedAtPath": "webdate",
+        "summaryPaths": [
+          "content"
+        ],
+        "urlTemplate": "https://www.hbggzy.cn{raw:linkurl}",
+        "allowUrlPrefixes": [
+          "https://www.hbggzy.cn/jyxx/003001/",
+          "https://www.hbggzy.cn/jyxx/003002/"
+        ],
+        "_aihot": {
+          "initialBackfillLimit": 18
+        },
+        "bodyJsonVariants": [
+          {
+            "wd": "中国联通"
+          },
+          {
+            "wd": "湖北联通"
+          },
+          {
+            "wd": "中国联合网络通信"
+          },
+          {
+            "wd": "中国电信"
+          },
+          {
+            "wd": "中国移动"
+          },
+          {
+            "wd": "供电公司"
+          },
+          {
+            "wd": "国网湖北"
+          }
+        ],
+        "sortByPublishedAt": true
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 90,
+      "tags": [
+        "湖北标讯",
+        "运营商与国网"
+      ],
+      "site_fulltext": false,
       "syndicate_fulltext": false
     }
   ]
