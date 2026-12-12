@@ -110,3 +110,9 @@ test("JPage extracts dated articles from public XML records and ignores paginati
     ["https://housing.example.gov.cn/art/notice.html", "老旧小区改造开工", "2026-11-19"],
   ]);
 });
+
+test("only expand a shortened headline when the link title confirms its prefix", () => {
+  const input = '<a href="/a" title="城市更新改造工程">城市更新...</a><a href="/b" title="其他栏目">城市体检…</a>';
+  const rows = fromHtml(input, "https://example.org/", { config: {} } as never);
+  assert.deepEqual(rows.map((row) => row.title), ["城市更新改造工程", "城市体检…"]);
+});

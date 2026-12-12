@@ -173,6 +173,7 @@ const convertsBeijingTime = (line: string) =>
   || /(?:timeZone:|AT TIME ZONE) ?["']Asia\/Shanghai/.test(line);
 const CONVERTS_BEIJING_TIME: Record<string, string> = {
   "packages/contracts/src/time.ts": "the conversions themselves",
+  "lite/public/sources.js": "the standalone static source directory shows collection times in Beijing time with Intl",
   "lite/public/app.js": "the unbundled Cloudflare Pages browser script formats its list date windows with Intl",
   "packages/backend/src/editorial/analyze.ts": "the score input keeps the form its prompt was tuned on (whole seconds without .000)",
   "packages/backend/src/editorial/writing.ts": "a beijingDate written out, left to the next change of editorial/",

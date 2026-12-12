@@ -16,7 +16,8 @@ import { compactTitle, topics } from "./topics.mjs";
 type Opportunity = { buyer?: string; location?: string; amount?: string; budget?: string; maximumPrice?: string; estimate?: string; investmentTotal?: string; awardedPrice?: string; deadline?: string; expectedMonth?: string };
 type Design = { institute: string; kind: "project" | "news"; stage?: string };
 type Entry = { title: string; url: string; source: string; date: string; topics: string[]; tender: boolean; curated?: true; opportunity?: Opportunity; cscecAward?: string[]; design?: Design };
-type Feed = { updated: string; updatedLabel: string; items: Entry[] };
+type SourceCheck = { id: string; name: string; url: string; found: number; matched: number; latest?: string; lastSuccess?: string };
+type Feed = { checked?: string; checks?: SourceCheck[]; updated: string; updatedLabel: string; items: Entry[] };
 type WechatLink = Pick<Entry, "title" | "url" | "date" | "topics"> & { sourceId: string };
 
 const archiveDays = 120;
@@ -28,6 +29,8 @@ const old = process.argv[3];
 const input: { sources: SourceRow[] } = JSON.parse(readFileSync(new URL("../industry/sources.json", import.meta.url), "utf8"));
 const sources = input.sources.filter((source) => source.enabled !== false && ["web_list", "json_list"].includes(source.kind));
 const previous: Feed | undefined = old && existsSync(old) ? JSON.parse(readFileSync(old, "utf8")) : undefined;
+const checks: SourceCheck[] = [];
+const lastSuccess = new Map(previous?.checks?.map((check) => [check.id, check.lastSuccess]));
 const notice = /招标|采购|成交|中标|竞争性(?:磋商|谈判)|询价|询比/;
 
 function isExchangeNotice(url: string): boolean {
@@ -81,7 +84,7 @@ function normalize(item: Candidate, source: SourceRow, matched = topicIds(item.t
   const design = source.id.startsWith("design-") ? designUpdate(source.name, item.title) : undefined;
   if (design && /党委理论|党委会专题学习|党委传达学习|会议暨.*职代会|职工体检|工会会员|运动月|专题读书班|热烈庆祝中华人民共和国/.test(item.title)) return null;
   // A match in the title avoids publishing tenders that mention a keyword only in standard clauses.
-  const tender = isTender(item.title, source, item.url);
+  const tender = isTender(compactTitle(item.title), source, item.url);
   if ((!matched.length && !design) || !item.publishedAt) return null;
   const url = articleUrl(item.url);
   if (!url) return null;
@@ -138,7 +141,7 @@ async function read(source: SourceRow) {
 // Keep canonical identity keys separate from the original links readers open.
 const entries = new Map<string, Entry>();
 for (const item of previous?.items ?? []) {
-  if (item.curated || item.date < earliest) continue;
+  if (item.curated || item.date < earliest || item.date > currentDate) continue;
   const url = articleUrl(item.url, { legacy: true });
   if (!url) continue;
   const topics = [...new Set([...item.topics, ...topicIds(item.title)])];
@@ -147,27 +150,46 @@ for (const item of previous?.items ?? []) {
 let successful = 0;
 let tenderSources = 0;
 let newsSources = 0;
-// Serialize fetches to avoid bursts against the province's shared search endpoint.
-for (const source of sources) {
-  try {
-    const result = await read(source);
-    if (!result.found) throw new Error("The source returned an empty listing");
-    successful++;
-    if (source.kind === "json_list") tenderSources++;
-    else newsSources++;
-    for (const item of result.items) {
-      const key = normalizeUrl(item.url)!;
-      const existing = entries.get(key);
-      const details = item.opportunity ?? existing?.opportunity;
-      const cscecAward = existing?.date === item.date && compactTitle(existing.title) === compactTitle(item.title)
-        ? existing.cscecAward : undefined;
-      entries.set(key, { ...item, tender: item.tender || existing?.tender === true, ...(details && { opportunity: details }), ...(cscecAward && { cscecAward }) });
+// Serialize each portal's requests while unrelated hosts progress independently.
+const queues = Map.groupBy(sources, (source) => new URL(String(source.config.url)).hostname);
+const pendingHosts = queues.values();
+const results = new Map<string, Awaited<ReturnType<typeof read>>>();
+async function readHosts() {
+  for (const queue of pendingHosts) {
+    for (const source of queue) {
+      try {
+        const result = await read(source);
+        if (!result.found) throw new Error("The source returned an empty listing");
+        results.set(source.id, result);
+        console.log(source.id + ": " + result.found + " listings, " + result.items.length + " matched");
+      } catch (error) {
+        console.warn(source.id + ": unavailable", error instanceof Error ? error.message : String(error));
+      }
     }
-    console.log(`${source.id}: ${result.found} listings, ${result.items.length} matched`);
-  } catch (error) {
-    const cause = error instanceof Error ? error.cause : undefined;
-    const message = error instanceof Error ? error.message : String(error);
-    console.warn(`${source.id}: unavailable (${message}${cause instanceof Error ? `, ${cause.message}` : ""})`);
+  }
+}
+await Promise.all(Array.from({ length: 5 }, readHosts));
+
+// Apply results in configuration order so network timing never changes the winning copy.
+for (const source of sources) {
+  const result = results.get(source.id);
+  checks.push({
+    id: source.id, name: source.name, url: String(source.config.url),
+    found: result?.found ?? 0, matched: result?.items.length ?? 0,
+    latest: result?.items.map((entry) => entry.date).sort().at(-1),
+    lastSuccess: result ? now.toISOString() : lastSuccess.get(source.id),
+  });
+  if (!result) continue;
+  successful++;
+  if (source.kind === "json_list") tenderSources++;
+  else newsSources++;
+  for (const item of result.items) {
+    const key = normalizeUrl(item.url)!;
+    const existing = entries.get(key);
+    const details = item.opportunity ?? existing?.opportunity;
+    const cscecAward = existing?.date === item.date && compactTitle(existing.title) === compactTitle(item.title)
+      ? existing.cscecAward : undefined;
+    entries.set(key, { ...item, tender: item.tender || existing?.tender === true, ...(details && { opportunity: details }), ...(cscecAward && { cscecAward }) });
   }
 }
 
@@ -184,7 +206,7 @@ for (const { sourceId, title, url, date, topics: selectedTopics } of wechatLinks
 }
 
 // Confirmed public notices from search interfaces that have no stable unattended collection path.
-const verifiedTenders: Pick<Entry, "title" | "url" | "source" | "date">[] =
+const verifiedTenders: Pick<Entry, "title" | "url" | "source" | "date" | "opportunity">[] =
   JSON.parse(readFileSync(new URL("./verified-tenders.json", import.meta.url), "utf8"));
 for (const item of verifiedTenders) {
   const url = articleUrl(item.url);
@@ -212,6 +234,9 @@ for (const item of designLinks) {
   entries.set(key, { ...entry, design: item.design });
 }
 
+for (const entry of entries.values()) {
+  if (entry.tender) entry.title = compactTitle(entry.title);
+}
 const items = [...entries.values()].sort((a, b) => b.date.localeCompare(a.date) || a.url.localeCompare(b.url));
 // Check official detail pages for published results, including results already in the retained feed.
 const pendingAwards = items.filter((item) => item.tender && !item.cscecAward && isAwardNotice(item.title, item.url)).slice(0, 40);
@@ -235,4 +260,4 @@ if (!tenderSources || !newsSources || !items.some((item) => item.tender) || !ite
 mkdirSync(out, { recursive: true });
 const unchanged = previous && JSON.stringify(previous.items) === JSON.stringify(items);
 const updated = unchanged ? previous.updated : now.toISOString();
-writeFileSync(join(out, "feed.json"), JSON.stringify({ updated, updatedLabel: `${beijingDate(updated)} ${beijingTime(updated)}`, items } satisfies Feed));
+writeFileSync(join(out, "feed.json"), JSON.stringify({ checked: now.toISOString(), checks, updated, updatedLabel: `${beijingDate(updated)} ${beijingTime(updated)}`, items } satisfies Feed));
