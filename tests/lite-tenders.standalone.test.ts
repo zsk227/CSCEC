@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 // @ts-expect-error The static site uses unbundled browser modules.
-import { compactTitle, sixNetworks } from "../lite/topics.mjs";
+import { compactTitle, edition, sixNetworks } from "../lite/topics.mjs";
 // @ts-expect-error The static site uses unbundled browser modules.
-import { mergeTenderCopies, projectNumber, sortTimeline } from "../lite/tenders.mjs";
+import { mergeTenderCopies, projectNumber, sortTimeline, tenderHeading } from "../lite/tenders.mjs";
 
 test("matches six-network tender titles including inter-network projects", () => {
   const networks = (title: string) => sixNetworks.filter(({ terms }: { terms: RegExp }) => terms.test(compactTitle(title))).map(({ id }: { id: string }) => id);
@@ -49,4 +49,22 @@ test("merges copied official notice GUIDs and preserves phase boundaries and met
   const merged = mergeTenderCopies([plan, source, correction, offsite], phase);
   assert.equal(merged.length, 3);
   assert.deepEqual(merged[0], { ...source, topics: ["digital-construction", "six-networks"], opportunity: plan.opportunity });
+});
+
+test("tender headings repair keyword gaps and keep lot identifiers intact", () => {
+  assert.equal(tenderHeading("大冶市老旧小区改造工程EPC项目项目报建公告").heading, "大冶市老旧小区改造工程EPC项目报建公告");
+  assert.equal(compactTitle("东湖高新区市政 供水管网 完善工程（一期）"), "东湖高新区市政供水管网完善工程（一期）");
+  assert.equal(compactTitle("武穴市 5G 通讯基站 A B"), "武穴市5G通讯基站 A B");
+  assert.deepEqual(tenderHeading("【郧阳区中心】郧阳区梅铺水库除险加固工程郧阳区梅铺水库除险加固工程监理(标段编号HBYY-202610SL-006001002)"), {
+    heading: "【郧阳区中心】郧阳区梅铺水库除险加固工程监理", code: "HBYY-202610SL-006001002",
+  });
+});
+
+test("a single new story keeps older topical coverage and respects the seven-day window", () => {
+  const today = { title: "湖北电网新项目", topics: ["six-networks"], date: "2026-12-12", source: "省报" };
+  const earlier = { title: "城市更新实施方案", topics: ["urban-renewal"], date: "2026-12-06", source: "住建厅" };
+  const selection = edition([today, { ...today, title: "湖北电网 新项目！" }, earlier,
+    { ...today, title: "新招标", tender: true }, { ...earlier, title: "过期", date: "2026-12-05" },
+    { ...today, title: "未来", date: "2026-12-13" }], today.date);
+  assert.deepEqual(selection, [today, earlier]);
 });

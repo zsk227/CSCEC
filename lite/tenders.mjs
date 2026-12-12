@@ -5,6 +5,17 @@ const hubeiCopyHosts = new Set([
 ]);
 const guid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
+// The exchange sometimes repeats the project name as a prefix to the lot name.
+export function tenderHeading(title) {
+  const clean = compactTitle(title);
+  const code = /[（(](?:(?:项目|标段)编号[：:]?)?([A-Z]{3,6}-\d{6}[A-Z]{2}-\d{3}(?:\d{6})?)[）)]/i.exec(clean);
+  const withoutCode = code ? clean.replace(code[0], "").trim() : clean;
+  const heading = withoutCode
+    .replace("项目项目报建公告", "项目报建公告")
+    .replace(/^(【[^】]{1,16}】)?(.{9,100}?)\2/u, "$1$2");
+  return { heading: heading || clean, code: code?.[1] };
+}
+
 export function projectNumber(text) {
   const title = compactTitle(text).normalize("NFKC");
   const hubei = /\b([A-Z]{3,6}-\d{6}[A-Z]{2}-\d{3})(?:\d{6})?\b/i.exec(title);
@@ -16,7 +27,7 @@ export function projectNumber(text) {
 }
 
 export function sortTimeline(items, noticeStage) {
-  const stages = ["采购意向", "招标意向", "采购计划", "需求公示", "招标计划", "项目报建", "招采文件提前公示", "招采公告", "变更与答疑", "候选或评标结果", "结果公告"];
+  const stages = ["采购意向", "招标意向", "采购计划", "需求公示", "招标预公告", "招标计划", "项目报建", "招采文件提前公示", "招采公告", "变更与答疑", "候选或评标结果", "结果公告"];
   return [...items].sort((a, b) => a.date.localeCompare(b.date) ||
     stages.indexOf(noticeStage(a).label) - stages.indexOf(noticeStage(b).label));
 }

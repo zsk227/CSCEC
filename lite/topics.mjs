@@ -28,7 +28,10 @@ export function compactTitle(title) {
   return title.replace(/[\u200b\ufeff]/g, "").trim()
     .replace(/\s+/gu, " ")
     .replace(/(?<=[\p{Script=Han}（【《]) (?=[\p{Script=Han}，、。）》】])/gu, "")
-    .replace(/(?<=[）】》]) (?=\p{Script=Han})/gu, "");
+    .replace(/(?<=[)）】》”]) (?=\p{Script=Han})/gu, "")
+    .replace(/(?<=\p{Script=Han}) (?=[(（【《“\-])/gu, "")
+    .replace(/ (?=[)）】》])/gu, "")
+    .replace(/(?<=\p{Script=Han}) ((?:[56]G(?:-A)?|BIM|CIM|EPC)) (?=\p{Script=Han})/giu, "$1");
 }
 
 const primary = new Set(topics.filter((topic) => topic.primary).map((topic) => topic.id));

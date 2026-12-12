@@ -1,5 +1,5 @@
 import { compactTitle, edition, headlineKey, sixNetworks, topics } from "/topics.mjs";
-import { mergeTenderCopies, projectNumber, sortTimeline } from "/tenders.mjs";
+import { mergeTenderCopies, projectNumber, sortTimeline, tenderHeading } from "/tenders.mjs";
 
 const params = new URLSearchParams(location.search);
 const tenderView = params.get("view") === "tenders";
@@ -147,7 +147,8 @@ function noticeStage(item) {
   if (/采购计划/.test(title)) return { id: "planning", label: "采购计划" };
   if (/需求公示|征求意见/.test(title)) return { id: "planning", label: "需求公示" };
   if (/报建/.test(title)) return { id: "planning", label: "项目报建" };
-  if (/招标计划|招标预公告/.test(title) || /bidcloud\.hbggzy\.cn\/hubei\/zbygg\//.test(item.url)) return { id: "planning", label: "招标计划" };
+  if (/招标预公告/.test(title)) return { id: "planning", label: "招标预公告" };
+  if (/招标计划/.test(title) || /bidcloud\.hbggzy\.cn\/hubei\/zbygg\//.test(item.url)) return { id: "planning", label: "招标计划" };
   if (/候选人|评标结果/.test(title)) return { id: "results", label: "候选或评标结果" };
   if (/中标|成交|废标|流标|终止/.test(title)) return { id: "results", label: "结果公告" };
   if (/hbggzyfwpt\.cn\/jyxx\/jsgcXmxxDetail2\?/.test(item.url)) return { id: "planning", label: "招标计划" };
@@ -178,8 +179,12 @@ function toRow(item, { compact = false, relatedCounts } = {}) {
   title.href = item.url;
   title.target = "_blank";
   title.rel = "noopener noreferrer";
-  title.textContent = item.tender ? compactTitle(item.title) : item.title.replace(new RegExp("\\s+" + item.date + "$"), "");
-  if (item.tender) row.dataset.stage = noticeStage(item).id;
+  const tender = item.tender ? tenderHeading(item.title) : null;
+  title.textContent = tender?.heading ?? item.title.replace(new RegExp("\\s+" + item.date + "$"), "");
+  if (tender) {
+    title.title = compactTitle(item.title);
+    row.dataset.stage = noticeStage(item).id;
+  }
   const metadata = document.createElement("div");
   metadata.className = "metadata";
   const date = document.createElement("time");
@@ -196,10 +201,11 @@ function toRow(item, { compact = false, relatedCounts } = {}) {
     if (!compact) {
       const details = item.opportunity ?? {};
       const number = projectNumber(item.title);
+      if (tender?.code) metadataText(metadata, tender.code, "project-code");
       if (item.cscecAward?.length) metadataText(metadata, `中标单位 ${item.cscecAward.join("、")}`);
       if (details.buyer) metadataText(metadata, `采购方 ${details.buyer}`);
       if (details.location) metadataText(metadata, `地点 ${details.location}`);
-      const prices = [["预算", details.budget], ["最高限价", details.maximumPrice], ["合同估算价", details.estimate], ["投资总额", details.investmentTotal], ["中标金额", details.awardedPrice]];
+      const prices = [["预算", details.budget?.replace(/^预算金额\s*/, "")], ["最高限价", details.maximumPrice], ["合同估算价", details.estimate], ["投资总额", details.investmentTotal], ["中标金额", details.awardedPrice]];
       for (const [label, value] of prices) if (value) metadataText(metadata, `${label} ${value}`);
       if (details.amount && !prices.some(([, value]) => value)) {
         metadataText(metadata, details.expectedMonth ? `预算 ${details.amount}` : details.amount);
@@ -229,12 +235,17 @@ const thirtyDaysAgo = beijing.format(now - 29 * day);
 
 function renderPreview(items) {
   const recent = items.filter((item) => item.tender && item.date >= thirtyDaysAgo);
-  const shown = recent.filter((item) => ["planning", "bidding"].includes(noticeStage(item).id)).slice(0, 5);
+  const open = recent.filter((item) => ["planning", "bidding"].includes(noticeStage(item).id));
+  const shown = open.sort((a, b) => b.date.localeCompare(a.date)
+    || Number(digitalTitle.test(compactTitle(b.title))) - Number(digitalTitle.test(compactTitle(a.title)))
+    || Number(noticeStage(b).id === "bidding") - Number(noticeStage(a).id === "bidding")).slice(0, 5);
   if (!shown.length) shown.push(...recent.slice(0, 5));
   const previewList = document.querySelector("#opportunity-feed");
   previewList.append(...shown.map((item) => toRow(item, { compact: true })));
   previewList.hidden = !shown.length;
-  previewStatus.textContent = shown.length ? (["planning", "bidding"].includes(noticeStage(shown[0]).id) ? "近 30 天 · 最新意向、计划与招采公告" : "近 30 天 · 最新公告") : "近 30 天暂无项目标讯。";
+  previewStatus.textContent = shown.length ? "近 30 天 · 最新项目标讯" : "近 30 天暂无项目标讯。";
+  if (open.length) previewStatus.textContent = "近 30 天 · 意向、计划与招采公告";
+  previewStatus.classList.toggle("sr-only", shown.length > 0);
 }
 
 async function loadFeed() {
@@ -242,7 +253,7 @@ async function loadFeed() {
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const feed = await response.json();
   const items = mergeTenderCopies(feed.items.filter((item) => /^https?:\/\//.test(item.url) && URL.canParse(item.url)), noticeStage);
-  updated.dateTime = feed.updated;
+  updated.dateTime = feed.checked ?? feed.updated;
   updated.textContent = `最近更新 ${feed.updatedLabel}`;
   updated.hidden = featuredView;
   const checked = new Date(feed.checked ?? feed.updated);
@@ -250,6 +261,7 @@ async function loadFeed() {
   const checkedTime = checked.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const freshness = (feed.checked ? "最近采集 " : "最近更新 ") + checkedTime + (hours >= 6 ? " · 已过 " + hours + " 小时" : "");
   const badge = document.querySelector(".hero-check");
+  badge.title = "查看各信源最近一轮采集情况";
   badge.textContent = freshness;
   badge.hidden = !featuredView;
   badge.classList.toggle("delayed", hours >= 6);
