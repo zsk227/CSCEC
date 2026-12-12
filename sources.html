@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>信源地图 · 行业资讯</title>
   <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/sources.js"></script>
 </head>
 <body>
   <a class="skip" href="#source-map">跳到信源地图</a>
@@ -25,6 +26,20 @@
       <h1>信源地图</h1>
       <p>查政策、行业案例和招采公告。项目标讯可从省级平台按市州筛选。</p>
     </header>
+    <details id="checks" class="checks">
+      <summary>自动采集状态</summary>
+      <p id="health" role="status">正在读取最近一轮采集记录…</p>
+      <div class="check-tools" hidden>
+        <input type="search" id="check-query" placeholder="搜索自动采集栏目" aria-label="搜索自动采集栏目">
+        <select id="check-mode" aria-label="按采集结果筛选">
+          <option value="all">全部栏目</option>
+          <option value="hit">有匹配</option>
+          <option value="empty">无匹配</option>
+          <option value="failed">未读到列表</option>
+        </select>
+      </div>
+      <ul id="check-list"></ul>
+    </details>
     <nav class="source-jumps" aria-label="信源分类">
       <a href="#policy-national">国家政策与规划</a>
       <a href="#policy-hubei">湖北省政策与规划</a>
@@ -47,6 +62,8 @@
     <section id="policy-national" class="source-group" aria-labelledby="policy-national-heading">
       <h2 id="policy-national-heading">国家政策与规划</h2>
       <ul class="source-list">
+        <li class="entry"><a href="https://www.ndrc.gov.cn/xwdt/xwfb/" target="_blank" rel="noopener noreferrer">国家发展改革委 · 新闻发布</a><div class="metadata">自动采集</div></li>
+        <li class="entry"><a href="https://www.moe.gov.cn/jyb_xwfb/gzdt_gzdt/s5987/" target="_blank" rel="noopener noreferrer">教育部 · 新闻通稿</a><div class="metadata">自动采集</div></li>
         <li class="entry"><a href="https://www.mohurd.gov.cn" target="_blank" rel="noopener noreferrer">住房和城乡建设部</a><div class="metadata">原站查询</div></li>
         <li class="entry"><a href="https://www.gov.cn/zhengce/" target="_blank" rel="noopener noreferrer">国务院政策文件库</a><div class="metadata">已接入部分公开栏目</div></li>
         <li class="entry"><a href="https://www.nda.gov.cn/sjj/ywpd/szsh/list/index_pc_1.html" target="_blank" rel="noopener noreferrer">国家数据局</a><div class="metadata">已接入部分公开栏目</div></li>
@@ -106,8 +123,8 @@
         <li class="entry"><a href="https://bidcloud.hbggzy.cn/xiaogan/" target="_blank" rel="noopener noreferrer">湖北省电子招投标交易云平台 · 孝感市分站</a><div class="metadata">原站查询</div></li>
         <li class="entry"><a href="http://zyjy1.jingmen.gov.cn/xxfb/003001/003001002/level-three.html" target="_blank" rel="noopener noreferrer">荆门公共资源交易网 · 京山市建设工程</a><div class="metadata">原站查询</div></li>
         <li class="entry"><a href="https://www.hbtba.com/project/" target="_blank" rel="noopener noreferrer">湖北省招标投标协会 · 非依法必招（采购）</a><div class="metadata">原站查询</div></li>
-        <li class="entry"><a href="https://www.hubeibidding.com/list/26.html" target="_blank" rel="noopener noreferrer">湖北省成套招标 · 工程招标公告</a><div class="metadata">原站查询</div></li>
-        <li class="entry"><a href="https://www.hubeibidding.com/list/33.html" target="_blank" rel="noopener noreferrer">湖北省成套招标 · 工程中标公示</a><div class="metadata">原站查询</div></li>
+        <li class="entry"><a href="https://www.hubeibidding.com/list/26.html" target="_blank" rel="noopener noreferrer">湖北省成套招标 · 工程招标公告</a><div class="metadata">自动采集</div></li>
+        <li class="entry"><a href="https://www.hubeibidding.com/list/33.html" target="_blank" rel="noopener noreferrer">湖北省成套招标 · 工程中标公示</a><div class="metadata">自动采集</div></li>
         <li class="entry"><a href="https://www.hbggzyfwpt.cn" target="_blank" rel="noopener noreferrer">湖北省公共资源交易电子服务系统</a><div class="metadata">已接入部分公开栏目</div></li>
         <li class="entry"><a href="https://jycg.hubei.gov.cn" target="_blank" rel="noopener noreferrer">湖北省公共资源交易中心（省政府采购中心）</a><div class="metadata">原站查询</div></li>
         <li class="entry"><a href="https://www.ccgp-hubei.gov.cn" target="_blank" rel="noopener noreferrer">中国湖北政府采购网</a><div class="metadata">已接入部分公开栏目</div></li>
