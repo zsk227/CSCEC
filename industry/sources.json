@@ -451,6 +451,12 @@
           },
           {
             "wd": "BIM"
+          },
+          {
+            "wd": "数字建造"
+          },
+          {
+            "wd": "智能施工"
           }
         ],
         "sortByPublishedAt": true
@@ -665,6 +671,12 @@
           },
           {
             "wd": "校园综合管理"
+          },
+          {
+            "wd": "智慧教育"
+          },
+          {
+            "wd": "教育数字化"
           }
         ],
         "sortByPublishedAt": true
@@ -754,6 +766,12 @@
           },
           {
             "wd": "智慧化工园区"
+          },
+          {
+            "wd": "园区智能化"
+          },
+          {
+            "wd": "智慧产业园"
           }
         ],
         "sortByPublishedAt": true
@@ -858,6 +876,18 @@
           },
           {
             "wd": "城市数字公共基础设施"
+          },
+          {
+            "wd": "智慧城市"
+          },
+          {
+            "wd": "一网统管"
+          },
+          {
+            "wd": "智慧城管"
+          },
+          {
+            "wd": "数字孪生城市"
           }
         ],
         "sortByPublishedAt": true
@@ -966,17 +996,19 @@
       "name": "中国湖北政府采购网 · 省级采购意向",
       "kind": "web_list",
       "config": {
-        "url": "http://www.ccgp-hubei.gov.cn/notice/cgyxgg/sjcgyxgg/index_1.html",
+        "url": "https://www.ccgp-hubei.gov.cn/notice/cgyxgg/sjcgyxgg/index_1.html",
         "itemSelector": ".news-list-content > li:has(> a[href*=\"/cgyxgg_\"])",
         "linkSelector": "a",
         "titleSelector": "a",
         "publishedAtSelector": "span",
         "allowUrlPrefixes": [
-          "http://www.ccgp-hubei.gov.cn/notice/"
+          "http://www.ccgp-hubei.gov.cn/notice/",
+          "https://www.ccgp-hubei.gov.cn/notice/"
         ],
         "_aihot": {
           "initialBackfillLimit": 18
-        }
+        },
+        "publishedAtUtcOffset": "+08:00"
       },
       "tier": "T1",
       "participation_mode": "editorial",
@@ -3819,6 +3851,317 @@
       "tags": [
         "官方",
         "招采"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "hb-tenders-hbcz-26",
+      "name": "湖北省成套招标 · 工程招标公告",
+      "kind": "web_list",
+      "config": {
+        "url": "https://www.hubeibidding.com/list/26.html",
+        "parseMode": "html",
+        "itemSelector": "a[href^=\"/view/\"]:has(h3)",
+        "linkSelector": "a",
+        "titleSelector": "h3",
+        "publishedAtUtcOffset": "+08:00",
+        "allowUrlPrefixes": [
+          "https://www.hubeibidding.com/view/"
+        ],
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 12
+        },
+        "detail": {
+          "publishedAtRegex": "发布时间[：:]\\s*(20\\d{2}-\\d{2}-\\d{2})",
+          "publishedAtAuthoritative": true
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "enabled": true,
+      "tags": [
+        "官方",
+        "招采"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "hb-tenders-hbcz-33",
+      "name": "湖北省成套招标 · 工程中标公示",
+      "kind": "web_list",
+      "config": {
+        "url": "https://www.hubeibidding.com/list/33.html",
+        "parseMode": "html",
+        "itemSelector": "a[href^=\"/view/\"]:has(h3)",
+        "linkSelector": "a",
+        "titleSelector": "h3",
+        "publishedAtUtcOffset": "+08:00",
+        "allowUrlPrefixes": [
+          "https://www.hubeibidding.com/view/"
+        ],
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 12
+        },
+        "detail": {
+          "publishedAtRegex": "发布时间[：:]\\s*(20\\d{2}-\\d{2}-\\d{2})",
+          "publishedAtAuthoritative": true
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "enabled": true,
+      "tags": [
+        "官方",
+        "招采"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "ndrc-press-releases",
+      "name": "国家发展改革委 · 新闻发布",
+      "kind": "web_list",
+      "config": {
+        "url": "https://www.ndrc.gov.cn/xwdt/xwfb/",
+        "parseMode": "html",
+        "itemSelector": ".u-list li:has(a):has(span)",
+        "linkSelector": "a",
+        "titleSelector": "a",
+        "publishedAtSelector": "span",
+        "publishedAtUtcOffset": "+08:00",
+        "publishedAtRegex": "(20\\d{2}[-/]\\d{2}[-/]\\d{2})",
+        "allowUrlPrefixes": [
+          "https://www.ndrc.gov.cn/xwdt/xwfb/"
+        ],
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 12
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "enabled": true,
+      "tags": [
+        "官方",
+        "行业资讯"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "moe-press-releases",
+      "name": "教育部 · 新闻通稿",
+      "kind": "web_list",
+      "config": {
+        "url": "http://www.moe.gov.cn/jyb_xwfb/gzdt_gzdt/s5987/",
+        "parseMode": "html",
+        "itemSelector": "#list li:has(a):has(span)",
+        "linkSelector": "a",
+        "titleSelector": "a",
+        "publishedAtSelector": "span",
+        "publishedAtUtcOffset": "+08:00",
+        "publishedAtRegex": "(20\\d{2}[-/]\\d{2}[-/]\\d{2})",
+        "allowUrlPrefixes": [
+          "http://www.moe.gov.cn/jyb_xwfb/gzdt_gzdt/s5987/",
+          "https://www.moe.gov.cn/jyb_xwfb/gzdt_gzdt/s5987/"
+        ],
+        "sortByPublishedAt": true,
+        "_aihot": {
+          "initialBackfillLimit": 12
+        }
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "enabled": true,
+      "tags": [
+        "官方",
+        "行业资讯"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "hb-tenders-renewal",
+      "name": "湖北公共资源交易 · 城市更新标讯",
+      "kind": "json_list",
+      "config": {
+        "url": "https://www.hbggzy.cn/inteligentsearch/rest/esinteligentsearch/getFullTextDataNew",
+        "method": "POST",
+        "bodyJson": {
+          "pn": 0,
+          "rn": 12,
+          "wd": "",
+          "fields": "title;content",
+          "cnum": "001",
+          "sort": "{\"webdate\":0}",
+          "cl": 1500,
+          "highlights": "title",
+          "noParticiple": "1",
+          "isBusiness": "1",
+          "condition": [
+            {
+              "fieldName": "categorynum",
+              "equalList": [
+                "003001002",
+                "003001003",
+                "003001004",
+                "003001005",
+                "003001006",
+                "003002001",
+                "003002002",
+                "003002003",
+                "003002004"
+              ]
+            },
+            {
+              "fieldName": "xiaqucode",
+              "equal": "42",
+              "isLike": true,
+              "likeType": 2
+            }
+          ]
+        },
+        "itemsPath": "result.records",
+        "titlePaths": [
+          "title"
+        ],
+        "publishedAtPath": "webdate",
+        "summaryPaths": [
+          "content"
+        ],
+        "urlTemplate": "https://www.hbggzy.cn{raw:linkurl}",
+        "allowUrlPrefixes": [
+          "https://www.hbggzy.cn/jyxx/003001/",
+          "https://www.hbggzy.cn/jyxx/003002/"
+        ],
+        "_aihot": {
+          "initialBackfillLimit": 18
+        },
+        "bodyJsonVariants": [
+          {
+            "wd": "城市更新"
+          },
+          {
+            "wd": "片区更新"
+          },
+          {
+            "wd": "老旧小区改造"
+          },
+          {
+            "wd": "城市体检"
+          },
+          {
+            "wd": "完整社区"
+          },
+          {
+            "wd": "老旧街区改造"
+          }
+        ],
+        "sortByPublishedAt": true
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 90,
+      "tags": [
+        "湖北标讯",
+        "城市更新"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "hb-tenders-network-upgrades",
+      "name": "湖北公共资源交易 · 六张网改造与智慧应用",
+      "kind": "json_list",
+      "config": {
+        "url": "https://www.hbggzy.cn/inteligentsearch/rest/esinteligentsearch/getFullTextDataNew",
+        "method": "POST",
+        "bodyJson": {
+          "pn": 0,
+          "rn": 12,
+          "wd": "",
+          "fields": "title;content",
+          "cnum": "001",
+          "sort": "{\"webdate\":0}",
+          "cl": 1500,
+          "highlights": "title",
+          "noParticiple": "1",
+          "isBusiness": "1",
+          "condition": [
+            {
+              "fieldName": "categorynum",
+              "equalList": [
+                "003001002",
+                "003001003",
+                "003001004",
+                "003001005",
+                "003001006",
+                "003002001",
+                "003002002",
+                "003002003",
+                "003002004"
+              ]
+            },
+            {
+              "fieldName": "xiaqucode",
+              "equal": "42",
+              "isLike": true,
+              "likeType": 2
+            }
+          ]
+        },
+        "itemsPath": "result.records",
+        "titlePaths": [
+          "title"
+        ],
+        "publishedAtPath": "webdate",
+        "summaryPaths": [
+          "content"
+        ],
+        "urlTemplate": "https://www.hbggzy.cn{raw:linkurl}",
+        "allowUrlPrefixes": [
+          "https://www.hbggzy.cn/jyxx/003001/",
+          "https://www.hbggzy.cn/jyxx/003002/"
+        ],
+        "_aihot": {
+          "initialBackfillLimit": 18
+        },
+        "bodyJsonVariants": [
+          {
+            "wd": "电网改造"
+          },
+          {
+            "wd": "虚拟电厂"
+          },
+          {
+            "wd": "智慧水利"
+          },
+          {
+            "wd": "智慧交通"
+          },
+          {
+            "wd": "供排水管网"
+          },
+          {
+            "wd": "新型电力系统"
+          }
+        ],
+        "sortByPublishedAt": true
+      },
+      "tier": "T1",
+      "participation_mode": "editorial",
+      "interval_minutes": 90,
+      "tags": [
+        "湖北标讯",
+        "六张网"
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false

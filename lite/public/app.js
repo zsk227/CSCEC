@@ -1,4 +1,4 @@
-import { compactTitle, sixNetworks, topics } from "/topics.mjs";
+import { compactTitle, edition, headlineKey, sixNetworks, topics } from "/topics.mjs";
 import { mergeTenderCopies, projectNumber, sortTimeline } from "/tenders.mjs";
 
 const params = new URLSearchParams(location.search);
@@ -19,7 +19,7 @@ const network = tenderView && topic?.id === "six-networks" ? sixNetworks.find(({
 const featuredView = !tenderView && !designView && params.get("view") !== "all" && !topic && !query;
 const relatedView = params.get("related") === "1" && tenderView && Boolean(query);
 const relatedNumber = relatedView ? projectNumber(query) ?? query.toUpperCase() : undefined;
-const view = designView ? (designMapView ? "设计院地图" : "设计院动向") : tenderView ? "项目标讯" : featuredView ? "今日精选" : "全部动态";
+const view = designView ? (designMapView ? "设计院地图" : "设计院动向") : tenderView ? "项目标讯" : featuredView ? "行业精选" : "全部动态";
 const stageOptions = [
   { id: "", label: "全部阶段" },
   { id: "planning", label: "意向与计划" },
@@ -31,9 +31,6 @@ const stageOptions = [
 const stage = stageOptions.find(({ id }) => id === params.get("stage"))?.id ?? "";
 const digitalOnly = params.get("scope") === "digital";
 const digitalTitle = /数字化|数字孪生|数字建造|数字住建|数字校园|数字园区|数智|智能|智慧|信息化|信息系统|管理平台|一张图|一网统管|一网通办|城市生命线|电子政务|算力|智算|数据中心|光通信|通信网|(?<![a-z0-9])[56]G(?![a-z0-9])|千兆光网|无人机|低空智联网|感知|监测系统|物联网|\b(?:BIM|CIM|GIS|ICT)\b/i;
-const coreTopics = new Set(topics.filter(({ primary }) => primary).map(({ id }) => id));
-const titleSignals = /印发|发布|规划|实施方案|工作指引|征求意见|试点|专项债|预算|开工|验收|投运|上线|启动建设|典型案例|标准|改造|成果|投融资/;
-const officialSources = /人民政府|发展改革委|住建[厅局部]|住房和城市更新局|住更局|自然资源|国家数据局|武汉市数据局|东湖高新区|中国政府网/;
 const heading = document.querySelector("#feed-heading");
 const list = document.querySelector("#feed");
 const status = document.querySelector("#status");
@@ -64,10 +61,12 @@ document.querySelector("#feed-tools").hidden = featuredView || relatedView;
 preview.hidden = !featuredView;
 document.querySelector("#content").classList.toggle("has-preview", featuredView);
 stageFilters.hidden = !tenderView || relatedView;
+document.querySelector(".hero").hidden = !featuredView;
+document.querySelector(".references").hidden = !featuredView;
+document.querySelector("#editor-note").hidden = !featuredView;
+if (featuredView) import("/skyline.js").catch(() => { /* The banner also works without the drawing. */ });
 if (designView) {
   filters.hidden = true;
-  document.querySelector(".hero").hidden = true;
-  document.querySelector(".references").hidden = true;
   designFilters.hidden = false;
   document.querySelector("#design-source-link").hidden = false;
   search.hidden = designMapView;
@@ -148,7 +147,7 @@ function noticeStage(item) {
   if (/采购计划/.test(title)) return { id: "planning", label: "采购计划" };
   if (/需求公示|征求意见/.test(title)) return { id: "planning", label: "需求公示" };
   if (/报建/.test(title)) return { id: "planning", label: "项目报建" };
-  if (/招标计划/.test(title) || /bidcloud\.hbggzy\.cn\/hubei\/zbygg\//.test(item.url)) return { id: "planning", label: "招标计划" };
+  if (/招标计划|招标预公告/.test(title) || /bidcloud\.hbggzy\.cn\/hubei\/zbygg\//.test(item.url)) return { id: "planning", label: "招标计划" };
   if (/候选人|评标结果/.test(title)) return { id: "results", label: "候选或评标结果" };
   if (/中标|成交|废标|流标|终止/.test(title)) return { id: "results", label: "结果公告" };
   if (/hbggzyfwpt\.cn\/jyxx\/jsgcXmxxDetail2\?/.test(item.url)) return { id: "planning", label: "招标计划" };
@@ -159,7 +158,7 @@ function noticeStage(item) {
   if (category === "003001004") return { id: "changes", label: "变更与答疑" };
   if (category === "003001005") return { id: "results", label: "候选或评标结果" };
   if (category === "003001006" || category === "003002004") return { id: "results", label: "结果公告" };
-  if (/招标公告|采购公告|资审|竞争性|询价|询比/.test(title) || category === "003001003" || category === "003002002") {
+  if (/招标公告|招标文件|采购公告|资审|竞争性|询价|询比/.test(title) || category === "003001003" || category === "003002002") {
     return { id: "bidding", label: "招采公告" };
   }
   return { id: "", label: "公告" };
@@ -179,14 +178,16 @@ function toRow(item, { compact = false, relatedCounts } = {}) {
   title.href = item.url;
   title.target = "_blank";
   title.rel = "noopener noreferrer";
-  title.textContent = item.title;
+  title.textContent = item.tender ? compactTitle(item.title) : item.title.replace(new RegExp("\\s+" + item.date + "$"), "");
+  if (item.tender) row.dataset.stage = noticeStage(item).id;
   const metadata = document.createElement("div");
   metadata.className = "metadata";
   const date = document.createElement("time");
   date.dateTime = item.date;
   date.textContent = item.date;
   metadata.append(date);
-  metadataText(metadata, item.source);
+  const shortSource = item.tender ? item.source.split(" · ")[0] : item.source;
+  metadataText(metadata, shortSource, "origin");
   if (designView && item.design) {
     if (item.design.institute !== item.source) metadataText(metadata, item.design.institute);
     metadataText(metadata, item.design.stage ?? (item.design.kind === "project" ? "项目进展" : "院所资讯"), "tag");
@@ -224,32 +225,16 @@ const day = 86_400_000;
 const beijing = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" });
 const now = Date.now();
 const today = beijing.format(now);
-const sevenDaysAgo = beijing.format(now - 6 * day);
 const thirtyDaysAgo = beijing.format(now - 29 * day);
 
-function edition(items) {
-  const byHeadline = new Set();
-  const recent = items.filter((item) => {
-    if (item.tender || item.date < sevenDaysAgo || !item.topics.some((id) => coreTopics.has(id)) ||
-      !titleSignals.test(item.title) || /签约仪式|工作会议召开|党建|庆祝活动/.test(item.title)) return false;
-    const headline = compactTitle(item.title).replace(/[\p{P}\p{Z}]+/gu, "");
-    if (byHeadline.has(headline)) return false;
-    byHeadline.add(headline);
-    return true;
-  });
-  const publishedToday = recent.filter((item) => item.date === today);
-  const selected = publishedToday.length ? publishedToday : recent;
-  return selected.map((item) => ({ item, rank: Number(officialSources.test(item.source)) }))
-    .sort((a, b) => b.item.date.localeCompare(a.item.date) || b.rank - a.rank)
-    .slice(0, 6).map(({ item }) => item);
-}
-
 function renderPreview(items) {
-  const shown = items.filter((item) => item.tender && item.date >= thirtyDaysAgo).slice(0, 4);
+  const recent = items.filter((item) => item.tender && item.date >= thirtyDaysAgo);
+  const shown = recent.filter((item) => ["planning", "bidding"].includes(noticeStage(item).id)).slice(0, 5);
+  if (!shown.length) shown.push(...recent.slice(0, 5));
   const previewList = document.querySelector("#opportunity-feed");
   previewList.append(...shown.map((item) => toRow(item, { compact: true })));
   previewList.hidden = !shown.length;
-  previewStatus.textContent = shown.length ? "近 30 天最新项目标讯" : "近 30 天暂无项目标讯。";
+  previewStatus.textContent = shown.length ? (["planning", "bidding"].includes(noticeStage(shown[0]).id) ? "近 30 天 · 最新意向、计划与招采公告" : "近 30 天 · 最新公告") : "近 30 天暂无项目标讯。";
 }
 
 async function loadFeed() {
@@ -259,7 +244,16 @@ async function loadFeed() {
   const items = mergeTenderCopies(feed.items.filter((item) => /^https?:\/\//.test(item.url) && URL.canParse(item.url)), noticeStage);
   updated.dateTime = feed.updated;
   updated.textContent = `最近更新 ${feed.updatedLabel}`;
-  updated.hidden = false;
+  updated.hidden = featuredView;
+  const checked = new Date(feed.checked ?? feed.updated);
+  const hours = Math.floor((now - checked.getTime()) / 3600000);
+  const checkedTime = checked.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const freshness = (feed.checked ? "最近采集 " : "最近更新 ") + checkedTime + (hours >= 6 ? " · 已过 " + hours + " 小时" : "");
+  const badge = document.querySelector(".hero-check");
+  badge.textContent = freshness;
+  badge.hidden = !featuredView;
+  badge.classList.toggle("delayed", hours >= 6);
+  if (!featuredView && feed.checked) updated.textContent = freshness;
 
   if (designView) {
     const names = [...new Set(items.flatMap((item) => item.design ? [item.design.institute] : []))];
@@ -268,15 +262,15 @@ async function loadFeed() {
   }
 
   if (featuredView) {
-    const selected = edition(items);
-    const earlier = selected.length > 0 && selected[0].date !== today;
-    if (earlier) heading.textContent = "近 7 天精选";
+    const selected = edition(items, today);
+    heading.textContent = selected.length && selected.every((item) => item.date === today) ? "今日精选" : "近 7 天精选";
     list.append(...selected.map((item) => toRow(item)));
     list.hidden = !selected.length;
-    status.textContent = selected.length ? `共 ${selected.length} 条` : "近 7 天暂无符合精选规则的内容。";
+    status.hidden = selected.length > 0;
+    status.textContent = selected.length ? "" : "近 7 天暂无符合精选规则的内容。";
     renderPreview(items);
-    const featuredUrls = new Set(selected.map((item) => item.url));
-    const latest = items.filter((item) => !item.tender && (!item.design || item.topics.length) && !featuredUrls.has(item.url)).slice(0, 5);
+    const featuredTitles = new Set(selected.map((item) => headlineKey(item.title)));
+    const latest = items.filter((item) => !item.tender && (!item.design || item.topics.length) && !featuredTitles.has(headlineKey(item.title))).slice(0, 5);
     document.querySelector("#latest-feed").append(...latest.map((item) => toRow(item)));
     document.querySelector("#latest").hidden = !latest.length;
   } else {
@@ -290,7 +284,7 @@ async function loadFeed() {
       (!network || network.terms.test(compactTitle(item.title))) &&
       (!stage || !tenderView || (stage === "cscec-awards" ? item.cscecAward?.length : noticeStage(item).id === stage)) &&
       (!query || `${compactTitle(item.title)} ${item.source} ${item.opportunity?.buyer ?? ""} ${item.opportunity?.location ?? ""} ${item.cscecAward?.join(" ") ?? ""} ${item.design?.institute ?? ""}`
-        .toLowerCase().includes(compactTitle(query).toLowerCase())));
+        .toLowerCase().replace(/\s+/g, "").includes(compactTitle(query).toLowerCase().replace(/\s+/g, ""))));
 
     const relatedCounts = new Map();
     if (tenderView && !relatedView) {
@@ -308,6 +302,11 @@ async function loadFeed() {
       more.hidden = count >= matches.length;
       status.textContent = count ? `共 ${matches.length} 条，当前显示 ${count} 条` : designView ? "当前筛选暂无院所动态。" : "当前筛选暂无内容，可切换专题或修改搜索词。";
     };
+    if (!matches.length && !relatedView) {
+      const reset = new URL("/", location.href);
+      reset.searchParams.set("view", designView ? "design" : tenderView ? "tenders" : "all");
+      filterLink(document.querySelector("#feed-tools"), "清空筛选", reset.search + "#articles", false).className = "section-link";
+    }
     more.addEventListener("click", renderNext);
     renderNext();
   }

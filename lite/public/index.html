@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="关注数字建造、数字住建、城市更新和六张网，查看今日精选与项目标讯。">
-  <title>行业资讯 · 今日精选与项目标讯</title>
+  <meta name="description" content="关注数字建造、数字住建、城市更新和六张网，查看行业精选与项目标讯。">
+  <title>行业资讯 · 精选与项目标讯</title>
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -24,33 +24,29 @@
   </aside>
   <main>
     <header class="hero">
+      <canvas id="skyline" width="1800" height="560" aria-hidden="true"></canvas>
       <div class="hero-main">
-        <div>
-          <h1>行业资讯</h1>
-          <p>聚焦智慧住建与智慧城市，跟踪行业政策、项目进展和湖北招采机会。</p>
-          <div class="hero-actions">
-            <a class="action primary" href="/#articles">今日精选</a>
-            <a class="action" href="/?view=tenders#articles">项目标讯</a>
-          </div>
-        </div>
+        <h1>智慧住建与智慧城市</h1>
+        <p>追踪行业政策、工程进展与湖北招采机会</p>
         <ul class="topics" aria-label="核心方向">
-          <li><a href="/?topic=digital-construction#articles">数字建造 <span aria-hidden="true">↗</span></a></li>
-          <li><a href="/?topic=digital-housing#articles">数字住建 <span aria-hidden="true">↗</span></a></li>
-          <li><a href="/?topic=urban-renewal#articles">城市更新 <span aria-hidden="true">↗</span></a></li>
-          <li><a href="/?topic=six-networks#articles">六张网 <span aria-hidden="true">↗</span></a></li>
+          <li><a href="/?topic=digital-construction#articles">数字建造 <span aria-hidden="true">→</span></a></li>
+          <li><a href="/?topic=digital-housing#articles">数字住建 <span aria-hidden="true">→</span></a></li>
+          <li><a href="/?topic=urban-renewal#articles">城市更新 <span aria-hidden="true">→</span></a></li>
+          <li><a href="/?topic=six-networks#articles">六张网 <span aria-hidden="true">→</span></a></li>
         </ul>
       </div>
-      <nav id="topics" class="topic-links" aria-label="其他专题">
-        <span>其他专题</span>
+      <nav id="topics" class="topic-links" aria-label="更多专题">
+        <span>更多专题</span>
         <a href="/?topic=smart-campus#articles">智慧校园</a>
         <a href="/?topic=smart-park#articles">智慧园区</a>
         <a href="/?topic=low-altitude#articles">低空经济</a>
       </nav>
+      <a class="hero-check" href="/sources.html#checks" hidden></a>
     </header>
     <div id="content" class="overview">
       <section id="articles" aria-labelledby="feed-heading">
         <div class="feed-heading">
-          <h2 id="feed-heading">今日精选</h2>
+          <h2 id="feed-heading">行业精选</h2>
           <a id="design-source-link" class="section-link" href="/sources.html#design-institutes" hidden>设计院信源 ↗</a>
           <time id="updated" hidden></time>
         </div>
@@ -61,15 +57,19 @@
             <select id="design-institute" name="institute" aria-label="选择设计院" hidden disabled>
               <option value="">全部院所</option>
             </select>
-            <label class="sr-only" for="query">搜索标题或信源</label>
-            <input id="query" name="q" type="search" maxlength="100" placeholder="搜索标题或信源">
+            <label class="sr-only" for="query">搜索标题、信源或项目编号</label>
+            <input id="query" name="q" type="search" maxlength="100" placeholder="搜索标题、信源或项目编号">
             <button type="submit">搜索</button>
           </form>
         </div>
         <nav id="network-filters" class="stage-filters network-filters" aria-label="六张网分项" hidden></nav>
-        <nav id="opportunity-filters" class="stage-filters" aria-label="筛选商机阶段" hidden></nav>
+        <nav id="opportunity-filters" class="stage-filters" aria-label="筛选标讯阶段" hidden></nav>
         <section id="design-map" aria-label="设计院组织关系图" hidden></section>
         <p class="feed-status" id="status" role="status">正在读取公开资讯…</p>
+        <details id="editor-note" hidden>
+          <summary>精选规则</summary>
+          <p>从近 7 天的行业动态中选取最多 6 条，优先考虑湖北、核心专题、近期政策和项目进展。相同标题只留一条，同一信源最多 2 条，优先覆盖不同专题。</p>
+        </details>
         <ol id="feed" class="feed" hidden></ol>
         <button id="more" type="button" hidden>查看更多</button>
         <noscript>请启用 JavaScript 浏览资讯列表。</noscript>
@@ -79,7 +79,7 @@
           <h2 id="opportunity-heading">项目标讯</h2>
           <a class="section-link" href="/?view=tenders&amp;stage=planning#articles">意向与计划 ↗</a>
         </div>
-        <p class="feed-status" id="opportunity-status">正在读取公开商机…</p>
+        <p class="feed-status" id="opportunity-status">正在读取项目标讯…</p>
         <ol id="opportunity-feed" class="feed" hidden></ol>
         <a class="section-link" href="/?view=tenders#articles">查看全部标讯 ↗</a>
       </section>

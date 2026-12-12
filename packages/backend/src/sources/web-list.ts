@@ -168,7 +168,11 @@ export function fromHtml(html: string, base: string, source: SourceRow): Candida
     if (isSignInUrl(url)) continue;
     if (!sectionsArePosts && listingItself(url, listing)) continue;
     const titleEl = c.titleSelector ? (el.is(c.titleSelector) ? el : el.find(c.titleSelector).first()) : linkEl;
-    const title = collapseWhitespace(titleEl.text() || linkEl.attr("title") || "");
+    const label = collapseWhitespace(titleEl.text());
+    const fullTitle = collapseWhitespace(linkEl.attr("title") ?? "");
+    const prefix = label.replace(/(?:\.{3}|…+)$/, "").trim();
+    const truncated = prefix && prefix !== label && fullTitle.startsWith(prefix) && fullTitle.length > prefix.length;
+    const title = truncated ? fullTitle : label || fullTitle;
     if (!title) continue;
     let date: PublicationDate = { publishedAt: null, publicationTime: null };
     if (c.publishedAtSelector) {
